@@ -13,6 +13,10 @@ public class EnemyContactDamage : MonoBehaviour
         if (Time.time < nextHitTime)
             return;
 
+        // 只算玩家的身體；玩家的劍（Trigger）碰到不算
+        if (other.isTrigger)
+            return;
+
         PlayerController player = other.GetComponent<PlayerController>();
         if (player == null)
             return;
