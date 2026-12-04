@@ -23,11 +23,13 @@ public class WaveManager : MonoBehaviour
     [Tooltip("一波打完到下一波之間等幾秒")]
     [Min(0f)] [SerializeField] private float timeBetweenWaves = 1.5f;
 
-    [Header("每波敵人數量")]
-    [Tooltip("地圖內部每幾格生 1 隻敵人（數字越小敵人越多）")]
-    [Min(1)] [SerializeField] private int tilesPerEnemy = 10;
-    [Tooltip("一波最多幾隻")]
-    [Min(1)] [SerializeField] private int maxEnemiesPerWave = 6;
+    [Header("每波敵人數量（地圖越大敵人越多）")]
+    [Tooltip("地圖上每幾格地板生 1 隻敵人（數字越小敵人越多）。\n最小的地圖約 70 格地板、最大的約 2200 格")]
+    [Min(1)] [SerializeField] private int tilesPerEnemy = 100;
+    [Tooltip("一波最少幾隻（很小的地圖也至少有這麼多）")]
+    [Min(1)] [SerializeField] private int minEnemiesPerWave = 4;
+    [Tooltip("一波最多幾隻（很大的地圖也不會超過這個數字）")]
+    [Min(1)] [SerializeField] private int maxEnemiesPerWave = 24;
     [Tooltip("離玩家至少幾格才會生敵人，避免一出生就撞到玩家")]
     [Min(0f)] [SerializeField] private float safeRadius = 3f;
 
@@ -115,6 +117,16 @@ public class WaveManager : MonoBehaviour
         OnWaveStarted?.Invoke(CurrentWave, waves);
     }
 
+    /// <summary>
+    /// 這張地圖一波要生幾隻：地板格數 ÷ tilesPerEnemy（四捨五入），再限制在最少～最多之間。
+    /// 例：每 100 格 1 隻 → 地板 70 格 = 4 隻（最少）、1000 格 = 10 隻、2200 格 = 22 隻
+    /// </summary>
+    public int EnemiesForFloorTiles(int floorTiles)
+    {
+        int count = Mathf.RoundToInt((float)floorTiles / tilesPerEnemy);
+        return Mathf.Clamp(count, minEnemiesPerWave, Mathf.Max(minEnemiesPerWave, maxEnemiesPerWave));
+    }
+
     /// <summary>生一波敵人，回傳生了幾隻</summary>
     private int SpawnEnemy()
     {
@@ -165,7 +177,8 @@ public class WaveManager : MonoBehaviour
             return 0;
         }
 
-        int enemyCount = Mathf.Clamp(interiorWidth * interiorHeight / tilesPerEnemy, 1, maxEnemiesPerWave);
+        // 地圖越大（地板越多）敵人越多
+        int enemyCount = EnemiesForFloorTiles(roomManager.GetEnemySpawnPoints().Length);
         enemyCount = Mathf.Min(enemyCount, availableSpawnPoints.Count);
 
         for (int i = 0; i < enemyCount; i++)
@@ -173,6 +186,7 @@ public class WaveManager : MonoBehaviour
             int spawnPointIndex = UnityEngine.Random.Range(0, availableSpawnPoints.Count);
             Vector3 position = availableSpawnPoints[spawnPointIndex];
             availableSpawnPoints.RemoveAt(spawnPointIndex);
+            // 從清單裡所有敵人隨機挑（近戰、衝撞、遠程都會出現）
             GameObject enemyPrefab = validEnemyPrefabs[UnityEngine.Random.Range(0, validEnemyPrefabs.Count)];
             Instantiate(enemyPrefab, position, Quaternion.identity, transform);
         }

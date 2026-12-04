@@ -75,21 +75,38 @@ HitEffects.EnemyHit(enemy.gameObject, damage, isCrit);              // 敵人瞬
 所以畫面上刀砍到哪裡，就打得到哪裡。新武器的圖片請做成**橫的、刀柄在左邊**，背景要透明。
 想讓某把武器攻擊範圍大一點，就把它的 Weapon Length 調大。
 
+### 揮劍動作（`SwordController`）
+
+平常劍放在瞄準方向**旁邊 80°**，攻擊時從這一邊甩到另一邊。一刀分三段，時間照 AttackData 的 **Duration** 按比例切：
+
+| 階段 | 劍在做什麼 | 打得到嗎 |
+|---|---|---|
+| 前搖（Windup Ratio 30%） | 往後拉一點蓄力 | 打不到 |
+| 揮砍（剩下的 45%） | 一口氣甩到另一邊，甩過頭一點 | **打得到** |
+| 後搖（Recovery Ratio 25%） | 收回到另一邊的旁邊 | 打不到 |
+
+- 連擊的下一刀從另一邊甩回來；停手 Combo Reset Duration 秒後，劍回到原本那一邊。
+- AttackData 的 Start / End Angle 比 80° 小的話，會至少從一邊的 80° 甩到另一邊的 80°。
+- **Attack Speed Multiplier**：2 = 揮兩倍快（三段一起變短）。之後要做「攻擊速度」被動，改這個值就好。
+- 其他程式想知道現在打不打得到，用 `swordController.IsHitboxActive`；整段攻擊（含前後搖）是 `IsCurrentlyAttacking`。
+
 ---
 
 ## 組員 C（敵人）
 
-### 已經在 `integration` 接好的
+### 三種敵人（C 的 `EnemyController`，已合併進 `integration`）
 
-- `Enemycontroller` 死掉會掉 **Gold Drop**（預設 5）枚金幣，會自動套用掠奪加成；同一幀被打兩次也只會死一次。
-- 用程式生出來的敵人會自己用 Tag 找玩家。
-- 在水裡移動速度 × 0.5（`EnemyFollow` 也是）。
-- `EnemyFollow` 打中玩家會真的扣血（**Attack Damage**，預設 1）。
+| Prefab | 行為 | 怎麼打玩家 |
+|---|---|---|
+| `Enemy(Melee)` | 看到玩家（5 格內）就追，沒看到就在附近亂走 | 靠近 1 格 → 變紅蓄力 0.4 秒 → 砍 |
+| `Enemy(Contact)` | 看到玩家就高速衝過去 | 身上的 `EnemyContactDamage` 判定框碰到就扣 |
+| `Enemy(Range)` | 看到玩家（7 格內）就靠近到 4 格 | 蓄力後射出 `EnemyProjectile` |
 
-**還要 C 決定的**：正式的敵人要用 `Enemycontroller` 還是 `EnemyFollow`。
-`EnemyFollow` 目前沒有血量，武器打不死它；要用它的話，請把它跟 `Enemycontroller` 合成一支，
-或是讓同一個敵人身上兩支都放（`Enemycontroller` 管血量和死亡，`EnemyFollow` 管移動和攻擊，
-這時候要把 `Enemycontroller` 的移動關掉）。
+- **傷害一律用「格」**：`Contact Damage`、`EnemyContactDamage` 的 Damage、子彈傷害都是 **1**（玩家只有 3 格血）。
+- 死掉掉 **Gold Drop** 枚金幣（自動套用掠奪加成），同一幀被打兩次也只會死一次。
+- 在水裡移動速度 × 0.5。
+- Layer：玩家在 `Player`、敵人在 `Enemy`，兩者設定成**互相穿過**；衝撞判定框和子彈在 `EnemyAttack`。
+- 程式類別名稱是 `EnemyController`（大寫 C）。槍的子彈程式是 `ProjectileController`（檔名和類別名稱要一樣，Unity 才找得到）。
 
 自己做新的地形也可以讓人變慢：Collider2D 勾 **Is Trigger**，再加上 `SlowZone` 元件，
 移動程式把速度乘上 `SlowZone.MultiplierFor(rb)`。
@@ -105,7 +122,7 @@ HitEffects.EnemyHit(enemy.gameObject, damage, isCrit);              // 敵人瞬
 | 程式 | 做什麼 | Inspector 可以調的 |
 |---|---|---|
 | `GameManager` | 整局流程：開局、開商店、換房間、勝利 | Rooms To Win（幾間算贏）、Price Increase Per Room（每間商品貴多少） |
-| `WaveManager` | 一波清完才生下一波；敵人放在它底下，用「還剩幾隻」判斷打完沒 | Enemy Prefabs、Waves、Time Between Waves、Max Enemies Per Wave、Safe Radius |
+| `WaveManager` | 一波清完才生下一波；敵人放在它底下，用「還剩幾隻」判斷打完沒。每波數量跟地圖大小成正比：地板格數 ÷ 100（四捨五入），最少 4 隻、最多 24 隻（最小的地圖約 4 隻，最大的約 22 隻）；從 Enemy Prefabs 清單**全部**隨機挑 | Enemy Prefabs、Waves、Time Between Waves、Tiles Per Enemy（100）、Min / Max Enemies Per Wave（4 / 24）、Safe Radius |
 | `RoomManager` | 生成地圖；換房間時會先清掉舊地圖 | 地板、牆、石頭、水的 prefab |
 | `water.prefab` | 水可以走過去，但在裡面速度 × 0.5（`SlowZone`） | SlowZone 的 Speed Multiplier |
 | `EnemyCountManager` | 只記數量，**不再暫停遊戲** | |

@@ -4,13 +4,12 @@
 TagManager:
   serializedVersion: 3
   tags:
-  - 'Enemy '
-  - Surrounding
-  - Bullet
-  - Weapon
-  - Wall
-  - Enemy
-  - Wall
+  - 'Enemy '
+  - Surrounding
+  - Bullet
+  - Weapon
+  - Wall
+  - Enemy
   layers:
   - Default
   - TransparentFX

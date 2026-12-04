@@ -51,7 +51,7 @@ public class GunContorller : MonoBehaviour
             firePoint.rotation
         );
 
-        ProjectilContoller projectilContoller = newProjectile.GetComponent<ProjectilContoller>();
+        ProjectileController projectilContoller = newProjectile.GetComponent<ProjectileController>();
 
         projectilContoller.Launch(firePoint.right, ProjectileSpeed);
     }

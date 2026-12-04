@@ -47,3 +47,9 @@ MonoBehaviour:
   enemyPrefabs:
   - {fileID: 945129303655287373, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
   roomManager: {fileID: 0}
+  waves: 3
+  timeBetweenWaves: 1.5
+  tilesPerEnemy: 100
+  minEnemiesPerWave: 4
+  maxEnemiesPerWave: 24
+  safeRadius: 3

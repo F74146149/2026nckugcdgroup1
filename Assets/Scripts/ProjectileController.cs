@@ -1,6 +1,7 @@
 using UnityEngine;
 
-public class ProjectilContoller : MonoBehaviour
+// 類別名稱要跟檔名（ProjectileController.cs）一樣，Unity 才找得到這支程式
+public class ProjectileController : MonoBehaviour
 {
     private Rigidbody2D rb;
     [SerializeField]private int damage = 3;
