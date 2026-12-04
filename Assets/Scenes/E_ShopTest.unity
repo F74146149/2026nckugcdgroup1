@@ -1564,6 +1564,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 90c41865a8f542fe8ef862a1e33f98b2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ShopTester
+  testWeaponDamage: 10
 --- !u!114 &801255868
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1576,7 +1577,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b7f6573d61698474cb7a0577ed962c1f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CurrencyTester
-  gainAmount: 10
+  gainAmount: 10000
   itemPrice: 25
 --- !u!4 &801255869
 Transform:
