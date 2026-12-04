@@ -42,24 +42,67 @@ public class WeaponHitBox : MonoBehaviour
     {
         EnemyController enemy = other.GetComponent<EnemyController>();
 
-        // 不是揮刀期間，就不造成擊退
-        if (!weaponController.IsCurrentlyAttacking)
+        // 只有「揮砍」那一段才打得到（前搖、後搖、平常放在旁邊都打不到）
+        if (!weaponController.IsHitboxActive)
         {
             return;
         }
 
-        if (enemy != null && !hitEnemies.Contains(enemy))
+        if (enemy != null) Hit(enemy);
+    }
+
+    /// <summary>打中一隻敵人（同一刀只會打中同一隻一次）</summary>
+    private void Hit(EnemyController enemy)
+    {
+        if (enemy == null || hitEnemies.Contains(enemy)) return;
+        if (weaponController == null) weaponController = GetComponentInParent<SwordController>();
+
+        hitEnemies.Add(enemy);
+
+        Debug.Log("取得EnemyController");
+        enemy.Knockback();
+
+        // 套用被動能力（攻擊力、爆擊）後的傷害（組員 E 的 DamageCalculator）
+        float damage = DamageCalculator.Calculate(weaponController.CurrentDamage, out bool isCrit);
+        enemy.TakeDamage_E(damage);
+        HitEffects.EnemyHit(enemy.gameObject, damage, isCrit);
+    }
+
+    /// <summary>
+    /// 揮砍時由 SwordController 每一幀呼叫：這一幀劍從 fromOffset 掃到 toOffset（相對瞄準方向 aimAngle 的角度），
+    /// 掃過的扇形裡有敵人就算打中。
+    /// 劍甩得很快時，物理碰撞每秒只檢查 50 次，可能一次就跳過敵人，所以用掃過的角度自己算。
+    /// </summary>
+    public void SweepHit(Vector2 pivot, float aimAngle, float fromOffset, float toOffset)
+    {
+        float length = fittedLength > 0f ? fittedLength : defaultLength;
+        float inner = gripDistance;
+        float outer = gripDistance + length;
+        float low = Mathf.Min(fromOffset, toOffset);
+        float high = Mathf.Max(fromOffset, toOffset);
+
+        Collider2D[] nearby = Physics2D.OverlapCircleAll(pivot, outer + 1.5f);
+        foreach (Collider2D col in nearby)
         {
-            hitEnemies.Add(enemy);
+            if (col.isTrigger) continue;   // 只看敵人的身體
+            EnemyController enemy = col.GetComponentInParent<EnemyController>();
+            if (enemy == null || hitEnemies.Contains(enemy)) continue;
 
-            Debug.Log("取得EnemyController");
-            enemy.Knockback();
+            Vector2 toEnemy = (Vector2)col.bounds.center - pivot;
+            float distance = toEnemy.magnitude;
+            float radius = Mathf.Max(col.bounds.extents.x, col.bounds.extents.y);
 
-            // 套用被動能力（攻擊力、爆擊）後的傷害（組員 E 的 DamageCalculator）
-            float damage = DamageCalculator.Calculate(weaponController.CurrentDamage, out bool isCrit);
-            enemy.TakeDamage_E(damage);
-            HitEffects.EnemyHit(enemy.gameObject, damage, isCrit);
+            // 太近（在刀柄裡面）或太遠（超過刀尖）就打不到
+            if (distance + radius < inner || distance - radius > outer) continue;
 
+            // 敵人在瞄準方向的幾度，以及它本身佔幾度（越近佔越多）
+            float enemyOffset = Mathf.DeltaAngle(aimAngle, Mathf.Atan2(toEnemy.y, toEnemy.x) * Mathf.Rad2Deg);
+            float halfWidth = distance > radius ? Mathf.Asin(radius / distance) * Mathf.Rad2Deg : 180f;
+
+            if (enemyOffset + halfWidth >= low && enemyOffset - halfWidth <= high)
+            {
+                Hit(enemy);
+            }
         }
     }
 
