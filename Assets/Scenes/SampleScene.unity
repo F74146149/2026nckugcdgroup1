@@ -1008,7 +1008,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 600365848970909418, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
       propertyPath: contactDamage
-      value: 50
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 600365848970909418, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
       propertyPath: currentHealth
@@ -1033,6 +1033,10 @@ PrefabInstance:
     - target: {fileID: 945129303655287373, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
       propertyPath: m_Name
       value: Boss
+      objectReference: {fileID: 0}
+    - target: {fileID: 945129303655287373, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8684023224711592637, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
       propertyPath: m_LocalScale.x
@@ -1394,6 +1398,7 @@ MonoBehaviour:
   progressText: {fileID: 327129954}
   format: Room {0} / {1}    Wave {2} / {3}
   clearedFormat: Room {0} / {1}    Cleared!
+  bossFormat: Room {0} / {1}    BOSS
 --- !u!114 &327129954
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2086,8 +2091,8 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 606516084}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
+  m_AnchorMin: {x: 1, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 20, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -3151,7 +3156,7 @@ RectTransform:
   m_Father: {fileID: 1780426605}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -4002,6 +4007,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4e13a40b3179c8f4eb96eb077ccc61bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BossHealthBar
+  healthBar: {fileID: 1284804524}
 --- !u!1 &1280034493
 GameObject:
   m_ObjectHideFlags: 0
@@ -6941,6 +6947,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5535178061090500745, guid: 8e924dbc8b06522469872dec2677cd0e, type: 3}
+      propertyPath: boss
+      value: 
+      objectReference: {fileID: 1270460247}
     - target: {fileID: 5535178061090500745, guid: 8e924dbc8b06522469872dec2677cd0e, type: 3}
       propertyPath: player
       value: 

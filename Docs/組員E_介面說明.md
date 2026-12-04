@@ -108,6 +108,12 @@ HitEffects.EnemyHit(enemy.gameObject, damage, isCrit);              // 敵人瞬
 - Layer：玩家在 `Player`、敵人在 `Enemy`，兩者設定成**互相穿過**；衝撞判定框和子彈在 `EnemyAttack`。
 - 程式類別名稱是 `EnemyController`（大寫 C）。槍的子彈程式是 `ProjectileController`（檔名和類別名稱要一樣，Unity 才找得到）。
 
+### Boss
+
+SampleScene 裡的 `Boss`（黃色、1.5 倍大的 `Enemy(Melee)`，血量 300、打一下扣 **1 格**、掉 30 金幣），
+頭上有 `BossHealthBar` 血條。**開始時是藏起來的**，由 GameManager 在最後一間房間的小怪打完後放出來，
+打倒它才勝利（見組員 D 的流程）。`BossHealthBar` 的 Slider 連結不見時，會自己找 Boss 底下的 Slider。
+
 自己做新的地形也可以讓人變慢：Collider2D 勾 **Is Trigger**，再加上 `SlowZone` 元件，
 移動程式把速度乘上 `SlowZone.MultiplierFor(rb)`。
 
@@ -117,11 +123,11 @@ HitEffects.EnemyHit(enemy.gameObject, damage, isCrit);              // 敵人瞬
 
 **已經在 `integration` branch 接好了**，D 之後請從 integration 繼續改（先把 integration merge 進 D）。
 
-流程：進場景 → 第 1 間房間 → 一波一波生敵人 → 全部打完 → 商店 → 按 Continue → 下一間房間 → 打完最後一間 → 勝利畫面
+流程：進場景 → 第 1 間房間 → 一波一波生敵人 → 全部打完 → 商店 → 按 Continue → 下一間房間 → 最後一間的小怪打完 → **Boss 出現** → 打倒 Boss → 勝利畫面
 
 | 程式 | 做什麼 | Inspector 可以調的 |
 |---|---|---|
-| `GameManager` | 整局流程：開局、開商店、換房間、勝利 | Rooms To Win（幾間算贏）、Price Increase Per Room（每間商品貴多少） |
+| `GameManager` | 整局流程：開局、開商店、換房間、放出 Boss、勝利。Boss 出現在離玩家至少 5 格的地板上；畫面上方顯示「BOSS」 | Rooms To Win（幾間算贏）、Price Increase Per Room（每間商品貴多少）、**Boss**（場景裡的 Boss 物件；留空 = 打完最後一間直接勝利）、Boss Spawn Distance |
 | `WaveManager` | 一波清完才生下一波；敵人放在它底下，用「還剩幾隻」判斷打完沒。每波數量跟地圖大小成正比：地板格數 ÷ 100（四捨五入），最少 4 隻、最多 24 隻（最小的地圖約 4 隻，最大的約 22 隻）；從 Enemy Prefabs 清單**全部**隨機挑 | Enemy Prefabs、Waves、Time Between Waves、Tiles Per Enemy（100）、Min / Max Enemies Per Wave（4 / 24）、Safe Radius |
 | `RoomManager` | 生成地圖；換房間時會先清掉舊地圖 | 地板、牆、石頭、水的 prefab |
 | `water.prefab` | 水可以走過去，但在裡面速度 × 0.5（`SlowZone`） | SlowZone 的 Speed Multiplier |

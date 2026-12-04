@@ -10,6 +10,7 @@ public class RunProgressUI : MonoBehaviour
     [SerializeField] private TMP_Text progressText;
     [SerializeField] private string format = "Room {0} / {1}    Wave {2} / {3}";
     [SerializeField] private string clearedFormat = "Room {0} / {1}    Cleared!";
+    [SerializeField] private string bossFormat = "Room {0} / {1}    BOSS";
 
     private GameManager game;
     private WaveManager waves;
@@ -30,9 +31,12 @@ public class RunProgressUI : MonoBehaviour
         string text = "";
         if (game != null && waves != null && game.CurrentRoom > 0)
         {
-            text = waves.spawning
-                ? string.Format(format, game.CurrentRoom, game.RoomsToWin, Mathf.Max(1, waves.CurrentWave), waves.TotalWaves)
-                : string.Format(clearedFormat, game.CurrentRoom, game.RoomsToWin);
+            if (game.BossFightActive)
+                text = string.Format(bossFormat, game.CurrentRoom, game.RoomsToWin);
+            else if (waves.spawning)
+                text = string.Format(format, game.CurrentRoom, game.RoomsToWin, Mathf.Max(1, waves.CurrentWave), waves.TotalWaves);
+            else
+                text = string.Format(clearedFormat, game.CurrentRoom, game.RoomsToWin);
         }
 
         if (text != shown)
