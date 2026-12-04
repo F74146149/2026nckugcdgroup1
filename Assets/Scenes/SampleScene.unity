@@ -1223,7 +1223,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -5933,6 +5933,22 @@ PrefabInstance:
       propertyPath: roomManager
       value: 
       objectReference: {fileID: 1959791965}
+    - target: {fileID: 3046431687314414483, guid: 7814559aa890c2c468a4504fe25608a0, type: 3}
+      propertyPath: enemyPrefabs.Array.size
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 3046431687314414483, guid: 7814559aa890c2c468a4504fe25608a0, type: 3}
+      propertyPath: 'enemyPrefabs.Array.data[0]'
+      value: 
+      objectReference: {fileID: 945129303655287373, guid: 6185d15dbe39b564a9fcf63910b79b62, type: 3}
+    - target: {fileID: 3046431687314414483, guid: 7814559aa890c2c468a4504fe25608a0, type: 3}
+      propertyPath: 'enemyPrefabs.Array.data[1]'
+      value: 
+      objectReference: {fileID: 945129303655287373, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
+    - target: {fileID: 3046431687314414483, guid: 7814559aa890c2c468a4504fe25608a0, type: 3}
+      propertyPath: 'enemyPrefabs.Array.data[2]'
+      value: 
+      objectReference: {fileID: 945129303655287373, guid: 2c783593eaf424542bc607a73382ea6e, type: 3}
     - target: {fileID: 5109080704645147199, guid: 7814559aa890c2c468a4504fe25608a0, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
