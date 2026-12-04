@@ -49,34 +49,66 @@
     <Analyzer Include="C:\Program Files\Unity 6000.3.23f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.UIToolkit.SourceGenerator.dll" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Assets\Scripts\UI\StatsPanelUI.cs" />
+    <Compile Include="Assets\Scripts\Effects\HitFlash.cs" />
+    <Compile Include="Assets\Scripts\UI\CoinUI.cs" />
     <Compile Include="Assets\Scripts\PlayerWeaponPickup.cs" />
+    <Compile Include="Assets\Scripts\UI\PlayerHealthDisplay.cs" />
+    <Compile Include="Assets\Scripts\UI\Test\FakePlayerController.cs" />
+    <Compile Include="Assets\Scripts\UI\ShopItemSlotUI.cs" />
+    <Compile Include="Assets\Scripts\UI\GameResultUI.cs" />
+    <Compile Include="Assets\Scripts\Economy\CurrencyManager.cs" />
     <Compile Include="Assets\Scripts\WeaponHitBox.cs" />
     <Compile Include="Assets\Scripts\PlayerController.cs" />
     <Compile Include="Assets\Scripts\PlayerHealthBar.cs" />
+    <Compile Include="Assets\Scripts\UI\HealthUI.cs" />
+    <Compile Include="Assets\Scripts\Stats\PlayerStats.cs" />
     <Compile Include="Assets\Scripts\GroundWeapon.cs" />
+    <Compile Include="Assets\Scripts\Stats\PlayerHealing.cs" />
+    <Compile Include="Assets\Scripts\Economy\PassiveManager.cs" />
+    <Compile Include="Assets\Scripts\WaveManager.cs" />
     <Compile Include="Assets\Scripts\EnemyProjectile.cs" />
     <Compile Include="Assets\Scripts\EnemyFollow.cs" />
     <Compile Include="Assets\Scripts\GunContorller.cs" />
+    <Compile Include="Assets\Scripts\BossHealthBar.cs" />
+    <Compile Include="Assets\Scripts\Economy\PassiveData.cs" />
+    <Compile Include="Assets\Scripts\Stats\DamageCalculator.cs" />
+    <Compile Include="Assets\Scripts\UI\Test\HealthUITester.cs" />
     <Compile Include="Assets\Scripts\EnemyController.cs" />
+    <Compile Include="Assets\Scripts\Economy\ShopManager.cs" />
+    <Compile Include="Assets\Scripts\Effects\DamagePopup.cs" />
+    <Compile Include="Assets\Scripts\SlowZone.cs" />
+    <Compile Include="Assets\Scripts\UI\RunRecord.cs" />
     <Compile Include="Assets\Scripts\PlayerMove.cs" />
+    <Compile Include="Assets\Scripts\Economy\RunReset.cs" />
+    <Compile Include="Assets\Scripts\UI\RunProgressUI.cs" />
+    <Compile Include="Assets\Scripts\UI\MainMenuUI.cs" />
     <Compile Include="Assets\Scripts\ProjectileController.cs" />
     <Compile Include="Assets\Scripts\SkillController.cs" />
     <Compile Include="Assets\Scripts\EnemyCountManager.cs" />
+    <Compile Include="Assets\Scripts\Economy\Test\ShopTester.cs" />
+    <Compile Include="Assets\Scripts\RoomManager.cs" />
     <Compile Include="Assets\Scripts\WeaponManager.cs" />
+    <Compile Include="Assets\Scripts\Economy\Test\CurrencyTester.cs" />
+    <Compile Include="Assets\Scripts\GameManager.cs" />
+    <Compile Include="Assets\Scripts\Effects\HitEffects.cs" />
+    <Compile Include="Assets\Scripts\Stats\StatTypes.cs" />
     <Compile Include="Assets\Scripts\SwordController.cs" />
     <Compile Include="Assets\Scripts\WeaponData.cs" />
+    <Compile Include="Assets\Scripts\UI\ShopUI.cs" />
     <Compile Include="Assets\Scripts\EnemyContactDamage.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\TextMesh Pro\Shaders\TMPro.cginc" />
+    <None Include="Assets\GameObjects\putgameobjecthere.txt" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Mobile Overlay.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Mobile-2-Pass.shader" />
+    <None Include="Assets\Scripts\putcodehere.txt" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_Bitmap.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMPro_Mobile.cginc" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF SSD.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Surface-Mobile.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\SDFFunctions.hlsl" />
-    <None Include="Assets\Scripts\putcodehere.txt" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Surface.shader" />
     <None Include="Assets\TextMesh Pro\Sprites\EmojiOne Attribution.txt" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_Bitmap-Custom-Atlas.shader" />
@@ -86,12 +118,12 @@
     <None Include="Assets\TextMesh Pro\Shaders\TMPro_Properties.cginc" />
     <None Include="Assets\TextMesh Pro\Shaders\TMPro_Surface.cginc" />
     <None Include="Assets\TextMesh Pro\Resources\LineBreaking Following Characters.txt" />
-    <None Include="Assets\GameObjects\putgameobjecthere.txt" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Mobile Masking.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF Overlay.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_Bitmap-Mobile.shader" />
     <None Include="Assets\TextMesh Pro\Fonts\LiberationSans - OFL.txt" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Mobile.shader" />
+    <None Include="Assets\Shaders\SpriteFlash.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_Sprite.shader" />
   </ItemGroup>
   <ItemGroup>
