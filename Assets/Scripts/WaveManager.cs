@@ -165,7 +165,7 @@ public class WaveManager : MonoBehaviour
             return 0;
         }
 
-        int enemyCount = Mathf.Clamp(interiorWidth * interiorHeight / tilesPerEnemy, 1, maxEnemiesPerWave);
+        int enemyCount = availableSpawnPoints.Count / 20 + 1;
         enemyCount = Mathf.Min(enemyCount, availableSpawnPoints.Count);
 
         for (int i = 0; i < enemyCount; i++)
@@ -173,7 +173,7 @@ public class WaveManager : MonoBehaviour
             int spawnPointIndex = UnityEngine.Random.Range(0, availableSpawnPoints.Count);
             Vector3 position = availableSpawnPoints[spawnPointIndex];
             availableSpawnPoints.RemoveAt(spawnPointIndex);
-            GameObject enemyPrefab = validEnemyPrefabs[UnityEngine.Random.Range(0, validEnemyPrefabs.Count)];
+            GameObject enemyPrefab = validEnemyPrefabs[UnityEngine.Random.Range(0,2)];
             Instantiate(enemyPrefab, position, Quaternion.identity, transform);
         }
 
