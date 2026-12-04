@@ -1022,6 +1022,14 @@ PrefabInstance:
       propertyPath: detectionRange
       value: 7
       objectReference: {fileID: 0}
+    - target: {fileID: 712427349898531445, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
+      propertyPath: m_Color.b
+      value: 0.015686275
+      objectReference: {fileID: 0}
+    - target: {fileID: 712427349898531445, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
+      propertyPath: m_Color.g
+      value: 0.92156863
+      objectReference: {fileID: 0}
     - target: {fileID: 945129303655287373, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
       propertyPath: m_Name
       value: Boss
@@ -3994,7 +4002,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4e13a40b3179c8f4eb96eb077ccc61bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BossHealthBar
-  healthBar: {fileID: 1284804524}
 --- !u!1 &1280034493
 GameObject:
   m_ObjectHideFlags: 0
