@@ -5,7 +5,7 @@ using System.Collections.Generic;
 public class WeaponHitBox : MonoBehaviour
 {
     private SwordController weaponController;
-    private HashSet<Enemycontroller> hitEnemies = new HashSet<Enemycontroller>();
+    private HashSet<EnemyController> hitEnemies = new HashSet<EnemyController>();
 
     // ===== 讓武器圖片跟攻擊範圍一致（組員 E）=====
     // 換武器時：圖片縮放成 WeaponData 的 Weapon Length，刀柄放在玩家旁邊，
@@ -40,7 +40,8 @@ public class WeaponHitBox : MonoBehaviour
 
     private void OnTriggerStay2D(Collider2D other)
     {
-        Enemycontroller enemy = other.GetComponent<Enemycontroller>();
+        Debug.Log("碰撞到Enemy");
+        EnemyController enemy = other.GetComponent<EnemyController>();
 
         // 不是揮刀期間，就不造成擊退
         if (!weaponController.IsCurrentlyAttacking)
