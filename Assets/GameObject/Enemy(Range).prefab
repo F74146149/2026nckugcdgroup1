@@ -113,7 +113,7 @@ MonoBehaviour:
   wanderRadius: 2
   wanderSpeed: 1
   waitTime: 2
-  contactDamage: 20
+  contactDamage: 1
   attackRange: 4
   windupTime: 0.4
   attackCooldown: 1.5

@@ -24,10 +24,10 @@ public class WaveManager : MonoBehaviour
     [Min(0f)] [SerializeField] private float timeBetweenWaves = 1.5f;
 
     [Header("每波敵人數量")]
-    [Tooltip("地圖內部每幾格生 1 隻敵人（數字越小敵人越多）")]
-    [Min(1)] [SerializeField] private int tilesPerEnemy = 10;
-    [Tooltip("一波最多幾隻")]
-    [Min(1)] [SerializeField] private int maxEnemiesPerWave = 6;
+    [Tooltip("可以生敵人的地板，每幾格多 1 隻（數字越小敵人越多）")]
+    [Min(1)] [SerializeField] private int tilesPerEnemy = 20;
+    [Tooltip("一波最多幾隻（大地圖也不會超過這個數字）")]
+    [Min(1)] [SerializeField] private int maxEnemiesPerWave = 10;
     [Tooltip("離玩家至少幾格才會生敵人，避免一出生就撞到玩家")]
     [Min(0f)] [SerializeField] private float safeRadius = 3f;
 
@@ -165,15 +165,17 @@ public class WaveManager : MonoBehaviour
             return 0;
         }
 
-        int enemyCount = availableSpawnPoints.Count / 20 + 1;
-        enemyCount = Mathf.Min(enemyCount, availableSpawnPoints.Count);
+        // 地板越多敵人越多（D 的算法：每 20 格 1 隻），但一波最多 maxEnemiesPerWave 隻
+        int enemyCount = availableSpawnPoints.Count / tilesPerEnemy + 1;
+        enemyCount = Mathf.Min(enemyCount, maxEnemiesPerWave, availableSpawnPoints.Count);
 
         for (int i = 0; i < enemyCount; i++)
         {
             int spawnPointIndex = UnityEngine.Random.Range(0, availableSpawnPoints.Count);
             Vector3 position = availableSpawnPoints[spawnPointIndex];
             availableSpawnPoints.RemoveAt(spawnPointIndex);
-            GameObject enemyPrefab = validEnemyPrefabs[UnityEngine.Random.Range(0,2)];
+            // 從清單裡所有敵人隨機挑（近戰、衝撞、遠程都會出現）
+            GameObject enemyPrefab = validEnemyPrefabs[UnityEngine.Random.Range(0, validEnemyPrefabs.Count)];
             Instantiate(enemyPrefab, position, Quaternion.identity, transform);
         }
 

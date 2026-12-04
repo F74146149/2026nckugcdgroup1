@@ -114,7 +114,7 @@ MonoBehaviour:
   wanderRadius: 2
   wanderSpeed: 1
   waitTime: 2
-  contactDamage: 20
+  contactDamage: 1
   attackRange: 1
   windupTime: 0.4
   attackCooldown: 1
@@ -283,7 +283,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5950fc803243bc149980a4e86b7b1fed, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyContactDamage
-  damage: 10
+  damage: 1
   cooldown: 1
 --- !u!1 &2928276035109791478
 GameObject:

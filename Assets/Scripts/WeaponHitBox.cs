@@ -40,7 +40,6 @@ public class WeaponHitBox : MonoBehaviour
 
     private void OnTriggerStay2D(Collider2D other)
     {
-        Debug.Log("碰撞到Enemy");
         EnemyController enemy = other.GetComponent<EnemyController>();
 
         // 不是揮刀期間，就不造成擊退

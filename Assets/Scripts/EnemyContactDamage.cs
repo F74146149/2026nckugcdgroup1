@@ -2,7 +2,8 @@ using UnityEngine;
 
 public class EnemyContactDamage : MonoBehaviour
 {
-    [SerializeField] private int damage = 5;
+    [Tooltip("扣幾格血（玩家基礎只有 3 格）")]
+    [SerializeField] private int damage = 1;
     [SerializeField] private float cooldown = 1f;
 
     private float nextHitTime;

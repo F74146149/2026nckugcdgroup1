@@ -8,7 +8,7 @@ using UnityEngine;
 ///   1. 地形的 Collider2D 勾 Is Trigger（才不會擋住人）
 ///   2. 加上這個元件，設定 Speed Multiplier（0.5 = 速度變一半）
 ///   3. 移動的程式把速度乘上 SlowZone.MultiplierFor(rb)
-///      （PlayerController、Enemycontroller、EnemyFollow 都已經乘了）
+///      （PlayerController、EnemyController、EnemyFollow 都已經乘了）
 /// </summary>
 [RequireComponent(typeof(Collider2D))]
 public class SlowZone : MonoBehaviour

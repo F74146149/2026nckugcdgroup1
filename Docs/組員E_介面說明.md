@@ -79,17 +79,19 @@ HitEffects.EnemyHit(enemy.gameObject, damage, isCrit);              // 敵人瞬
 
 ## 組員 C（敵人）
 
-### 已經在 `integration` 接好的
+### 三種敵人（C 的 `EnemyController`，已合併進 `integration`）
 
-- `Enemycontroller` 死掉會掉 **Gold Drop**（預設 5）枚金幣，會自動套用掠奪加成；同一幀被打兩次也只會死一次。
-- 用程式生出來的敵人會自己用 Tag 找玩家。
-- 在水裡移動速度 × 0.5（`EnemyFollow` 也是）。
-- `EnemyFollow` 打中玩家會真的扣血（**Attack Damage**，預設 1）。
+| Prefab | 行為 | 怎麼打玩家 |
+|---|---|---|
+| `Enemy(Melee)` | 看到玩家（5 格內）就追，沒看到就在附近亂走 | 靠近 1 格 → 變紅蓄力 0.4 秒 → 砍 |
+| `Enemy(Contact)` | 看到玩家就高速衝過去 | 身上的 `EnemyContactDamage` 判定框碰到就扣 |
+| `Enemy(Range)` | 看到玩家（7 格內）就靠近到 4 格 | 蓄力後射出 `EnemyProjectile` |
 
-**還要 C 決定的**：正式的敵人要用 `Enemycontroller` 還是 `EnemyFollow`。
-`EnemyFollow` 目前沒有血量，武器打不死它；要用它的話，請把它跟 `Enemycontroller` 合成一支，
-或是讓同一個敵人身上兩支都放（`Enemycontroller` 管血量和死亡，`EnemyFollow` 管移動和攻擊，
-這時候要把 `Enemycontroller` 的移動關掉）。
+- **傷害一律用「格」**：`Contact Damage`、`EnemyContactDamage` 的 Damage、子彈傷害都是 **1**（玩家只有 3 格血）。
+- 死掉掉 **Gold Drop** 枚金幣（自動套用掠奪加成），同一幀被打兩次也只會死一次。
+- 在水裡移動速度 × 0.5。
+- Layer：玩家在 `Player`、敵人在 `Enemy`，兩者設定成**互相穿過**；衝撞判定框和子彈在 `EnemyAttack`。
+- 程式類別名稱是 `EnemyController`（大寫 C）。槍的子彈程式是 `ProjectileController`（檔名和類別名稱要一樣，Unity 才找得到）。
 
 自己做新的地形也可以讓人變慢：Collider2D 勾 **Is Trigger**，再加上 `SlowZone` 元件，
 移動程式把速度乘上 `SlowZone.MultiplierFor(rb)`。
@@ -105,7 +107,7 @@ HitEffects.EnemyHit(enemy.gameObject, damage, isCrit);              // 敵人瞬
 | 程式 | 做什麼 | Inspector 可以調的 |
 |---|---|---|
 | `GameManager` | 整局流程：開局、開商店、換房間、勝利 | Rooms To Win（幾間算贏）、Price Increase Per Room（每間商品貴多少） |
-| `WaveManager` | 一波清完才生下一波；敵人放在它底下，用「還剩幾隻」判斷打完沒 | Enemy Prefabs、Waves、Time Between Waves、Max Enemies Per Wave、Safe Radius |
+| `WaveManager` | 一波清完才生下一波；敵人放在它底下，用「還剩幾隻」判斷打完沒。每波數量 = 可生敵人的地板 ÷ 20 + 1，最多 10 隻；從 Enemy Prefabs 清單**全部**隨機挑 | Enemy Prefabs、Waves、Time Between Waves、Tiles Per Enemy（20）、Max Enemies Per Wave（10）、Safe Radius |
 | `RoomManager` | 生成地圖；換房間時會先清掉舊地圖 | 地板、牆、石頭、水的 prefab |
 | `water.prefab` | 水可以走過去，但在裡面速度 × 0.5（`SlowZone`） | SlowZone 的 Speed Multiplier |
 | `EnemyCountManager` | 只記數量，**不再暫停遊戲** | |

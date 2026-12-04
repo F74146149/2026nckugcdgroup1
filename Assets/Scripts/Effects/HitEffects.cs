@@ -5,7 +5,7 @@ using UnityEngine;
 ///
 ///   HitEffects.EnemyHit(敵人, 傷害, 是否爆擊)
 ///     → 敵人一瞬間變白 + 頭上跳出傷害數字（爆擊是黃色、比較大）
-///     WeaponHitBox、ProjectilContoller 打中敵人時已經會呼叫
+///     WeaponHitBox、ProjectileController 打中敵人時已經會呼叫
 ///
 ///   HitEffects.PlayerHit(玩家)
 ///     → 玩家閃紅色（大約閃到無敵時間結束）
