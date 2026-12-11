@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WeaponData
   weaponName: Sword
   weaponSprite: {fileID: -3373313186662541018, guid: a975c8139bc804648a8e6673fe19ade8, type: 3}
+  attackType: 0
   comboAttacks:
   - damage: 20
     duration: 0.2
@@ -30,3 +31,16 @@ MonoBehaviour:
   comboResetDuration: 0.5
   comboInputWindow: 0.15
   weaponLength: 2.2
+  chargeTime: 0.8
+  maxChargeMultiplier: 2.5
+  minCharge: 0.25
+  projectileDamage: 20
+  projectileSpeed: 14
+  fireCooldown: 0.5
+  projectileColor: {r: 1, g: 1, b: 1, a: 1}
+  castRange: 6
+  castRadius: 1.5
+  castDelay: 0.5
+  castDamage: 40
+  castCooldown: 1.2
+  castColor: {r: 0.55, g: 0.35, b: 1, a: 1}

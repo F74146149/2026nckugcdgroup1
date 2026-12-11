@@ -231,6 +231,11 @@ public class EnemyController : MonoBehaviour
 
         if (CurrencyManager.Instance != null)
             CurrencyManager.Instance.AddGold(goldDrop);
+
+        // 有機率掉武器（組員 E 的 WeaponDropper）
+        if (WeaponDropper.Instance != null)
+            WeaponDropper.Instance.OnEnemyKilled(this);
+
         Destroy(gameObject);
     }
 

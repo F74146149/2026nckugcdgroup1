@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WeaponData
   weaponName: Dagger
   weaponSprite: {fileID: 8035697664289312771, guid: bbd1e73b9b3f91347b5de595e4fe4d08, type: 3}
+  attackType: 0
   comboAttacks:
   - damage: 10
     duration: 0.1
@@ -34,3 +35,16 @@ MonoBehaviour:
   comboResetDuration: 0.5
   comboInputWindow: 0.15
   weaponLength: 1.5
+  chargeTime: 0.8
+  maxChargeMultiplier: 2.5
+  minCharge: 0.25
+  projectileDamage: 20
+  projectileSpeed: 14
+  fireCooldown: 0.5
+  projectileColor: {r: 1, g: 1, b: 1, a: 1}
+  castRange: 6
+  castRadius: 1.5
+  castDelay: 0.5
+  castDamage: 40
+  castCooldown: 1.2
+  castColor: {r: 0.55, g: 0.35, b: 1, a: 1}

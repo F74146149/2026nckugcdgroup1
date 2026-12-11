@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2e9f030b191c534ab7679da58883aaa, type: 3}
+  m_Name: MagicStaffData
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponData
+  weaponName: Magic Staff
+  weaponSprite: {fileID: 21300000, guid: b5945f99eca48c74b9c8b23df262d838, type: 3}
+  attackType: 4
+  comboAttacks: []
+  comboResetDuration: 0.5
+  comboInputWindow: 0.15
+  weaponLength: 1.6
+  chargeTime: 0.8
+  maxChargeMultiplier: 2.5
+  minCharge: 0.25
+  projectileDamage: 20
+  projectileSpeed: 14
+  fireCooldown: 0.5
+  projectileColor: {r: 1, g: 1, b: 1, a: 1}
+  castRange: 7
+  castRadius: 1.6
+  castDelay: 0.45
+  castDamage: 45
+  castCooldown: 1.2
+  castColor: {r: 0.6, g: 0.4, b: 1, a: 1}

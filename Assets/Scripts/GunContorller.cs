@@ -9,6 +9,9 @@ public class GunContorller : MonoBehaviour
     private SkillController skillController;
     public float ProjectileSpeed = 12f;
 
+    /// <summary>槍的子彈（弓、弩沒指定箭時也用這個）</summary>
+    public GameObject ProjectilePrefab => projectilePrefab;
+
     public float angle;
     
     

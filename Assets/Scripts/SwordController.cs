@@ -1,5 +1,13 @@
 using UnityEngine;
 
+/// <summary>
+/// 拿在手上的武器（SwordPivot 上）。依照 WeaponData 的攻擊方式動作：
+///   Swing        揮砍（刀、重型刀、快速刀）：點一下揮一刀，可以連擊
+///   ChargeSwing  蓄力揮砍（蓄力刀）：按住蓄力、放開揮一刀，蓄越久越痛
+///   ChargeShot   蓄力射擊（弓）：按住拉弓、放開射箭，蓄力不夠射不出去
+///   Shot         直接射擊（弩）：點一下就射
+///   Cast         指定施放（法器）：在滑鼠的位置放法陣，一下子後爆炸
+/// </summary>
 public class SwordController : MonoBehaviour
 {
     private Camera mainCamera;
@@ -52,6 +60,14 @@ public class SwordController : MonoBehaviour
     [Tooltip("攻擊速度倍率：2 = 揮兩倍快（前搖、揮砍、後搖一起變短）")]
     [Min(0.1f)] public float attackSpeedMultiplier = 1f;
 
+    [Header("Charge / ranged / cast weapons")]
+    [Tooltip("弓、弩射出的箭（留空 = 用槍的子彈 Prefab）")]
+    [SerializeField] private GameObject projectilePrefab;
+    [Tooltip("蓄力時武器慢慢變成這個顏色")]
+    [SerializeField] private Color chargeColor = new Color(1f, 0.7f, 0.25f);
+    [Tooltip("蓄力刀蓄力時，劍最多再往後拉幾度")]
+    [SerializeField] private float chargePullBack = 45f;
+
     public enum SwingPhase { Idle, Windup, Swing, Recovery }
 
     /// <summary>現在是哪一段動作</summary>
@@ -63,21 +79,54 @@ public class SwordController : MonoBehaviour
     /// <summary>劍現在偏離瞄準方向幾度（正 = 逆時針那一邊）</summary>
     public float CurrentOffset => currentOffset;
 
+    /// <summary>正在蓄力（蓄力刀、弓）</summary>
+    public bool IsCharging => charging;
+    /// <summary>蓄力了幾成（0～1）</summary>
+    public float Charge01 => weaponData != null ? Mathf.Clamp01(chargeTimer / weaponData.ChargeTime) : 0f;
+    /// <summary>射出幾發了（測試用）</summary>
+    public int ShotsFired { get; private set; }
+    public ProjectileController LastProjectile { get; private set; }
+    public MagicCircle LastCast { get; private set; }
+    public WeaponData CurrentWeapon => weaponData;
+
     private float currentOffset;      // 劍現在偏離瞄準方向幾度
     private float restOffset;         // 沒在攻擊時，劍要停在偏幾度的地方
     private float attackFromOffset;   // 這一刀開始時劍在哪
     private float windupTarget;       // 前搖拉到哪
     private float swingEnd;           // 揮到哪
     private float recoveryEnd;        // 收招停在哪
+    private float activeWindupRatio;  // 這一刀的前搖比例（蓄力刀放開時沒有前搖，蓄力就是前搖）
+
+    private bool charging;
+    private float chargeTimer;
+    private float chargeDamageMultiplier = 1f;
+    private float nextFireTime;
+    private Vector2 mouseWorld;
+    private SpriteRenderer weaponSprite;
+    private Color weaponBaseColor = Color.white;
 
     void Start()
     {
         mainCamera = Camera.main;
         skillController = GetComponentInParent<SkillController>();
         weaponHitBox = GetComponentInChildren<WeaponHitBox>();
+        if (weaponHitBox != null) weaponSprite = weaponHitBox.GetComponent<SpriteRenderer>();
+
+        // 沒指定箭的話，用槍的子彈
+        if (projectilePrefab == null && skillController != null)
+        {
+            GunContorller gun = skillController.GetComponentInChildren<GunContorller>(true);
+            if (gun != null) projectilePrefab = gun.ProjectilePrefab;
+        }
 
         restOffset = DefaultRestOffset();
         currentOffset = restOffset;
+    }
+
+    void OnDisable()
+    {
+        // 切成槍的時候劍會被關掉，順便取消蓄力
+        if (charging) EndCharge();
     }
 
     void Update()
@@ -87,6 +136,7 @@ public class SwordController : MonoBehaviour
             Vector3 mousePosition = Input.mousePosition;
             mousePosition.z = -mainCamera.transform.position.z;
             Vector3 worldMousePosition = mainCamera.ScreenToWorldPoint(mousePosition);
+            mouseWorld = worldMousePosition;
 
             Vector2 direction = (Vector2)(worldMousePosition - transform.position);
             angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
@@ -97,10 +147,8 @@ public class SwordController : MonoBehaviour
             }
         }
 
-        if (Input.GetMouseButtonDown(0))
-        {
-            TryAttack();
-        }
+        if (Input.GetMouseButtonDown(0)) PressAttack();
+        if (Input.GetMouseButtonUp(0)) ReleaseAttack();
 
         if (isAttacking)
         {
@@ -108,7 +156,13 @@ public class SwordController : MonoBehaviour
             return;
         }
 
-        // ===== 沒在攻擊：劍放在瞄準方向的旁邊 =====
+        if (charging)
+        {
+            UpdateCharge();
+            return;
+        }
+
+        // ===== 沒在攻擊：劍放在瞄準方向的旁邊（遠程武器直接指向滑鼠）=====
         if (comboResetTimer > 0f)
         {
             comboResetTimer -= Time.deltaTime;
@@ -125,6 +179,73 @@ public class SwordController : MonoBehaviour
         transform.rotation = Quaternion.Euler(0f, 0f, angle + currentOffset);
     }
 
+    // ===== 按下 / 放開攻擊鍵 =====
+
+    /// <summary>按下攻擊鍵（滑鼠左鍵）</summary>
+    public void PressAttack()
+    {
+        if (skillController != null && skillController.IsGunMode) return;
+        if (weaponData == null) return;
+
+        switch (weaponData.AttackType)
+        {
+            case WeaponAttackType.Swing:
+                TryAttack();
+                break;
+
+            case WeaponAttackType.ChargeSwing:
+                if (!isAttacking && !charging) BeginCharge();
+                break;
+
+            case WeaponAttackType.ChargeShot:
+                if (!charging && Time.time >= nextFireTime) BeginCharge();
+                break;
+
+            case WeaponAttackType.Shot:
+                if (Time.time >= nextFireTime)
+                {
+                    FireProjectile(weaponData.ProjectileDamage, weaponData.ProjectileSpeed);
+                    nextFireTime = Time.time + weaponData.FireCooldown;
+                }
+                break;
+
+            case WeaponAttackType.Cast:
+                if (Time.time >= nextFireTime)
+                {
+                    LastCast = MagicCircle.Spawn(GetCastTarget(), weaponData.CastRadius, weaponData.CastDelay,
+                                                 weaponData.CastDamage, weaponData.CastColor);
+                    nextFireTime = Time.time + weaponData.CastCooldown;
+                }
+                break;
+        }
+    }
+
+    /// <summary>放開攻擊鍵：蓄力武器在這時候出手</summary>
+    public void ReleaseAttack()
+    {
+        if (!charging || weaponData == null) return;
+
+        float charge = Charge01;
+        EndCharge();
+
+        if (weaponData.AttackType == WeaponAttackType.ChargeSwing)
+        {
+            // 蓄越久越痛：沒蓄 = 1 倍，蓄滿 = Max Charge Multiplier 倍
+            chargeDamageMultiplier = Mathf.Lerp(1f, weaponData.MaxChargeMultiplier, charge);
+            comboStep = 1;
+            StartAttack(true);
+        }
+        else if (weaponData.AttackType == WeaponAttackType.ChargeShot)
+        {
+            if (charge < weaponData.MinCharge) return;   // 弓沒拉開就射不出去
+
+            float power = weaponData.MinCharge >= 1f ? 1f : (charge - weaponData.MinCharge) / (1f - weaponData.MinCharge);
+            FireProjectile(weaponData.ProjectileDamage * Mathf.Lerp(1f, weaponData.MaxChargeMultiplier, power),
+                           weaponData.ProjectileSpeed * Mathf.Lerp(0.6f, 1.2f, power));
+            nextFireTime = Time.time + weaponData.FireCooldown;
+        }
+    }
+
     /// <summary>按下攻擊鍵：沒在攻擊就揮第一刀（或接下一段連擊），快結束時按就排進下一刀</summary>
     public void TryAttack()
     {
@@ -133,7 +254,7 @@ public class SwordController : MonoBehaviour
         if (!isAttacking)
         {
             comboStep = comboStep == 0 ? 1 : comboStep + 1;
-            StartAttack();
+            StartAttack(false);
         }
         else if (comboStep < MaxComboStep &&
                  attackTimer >= currentAttackDuration - weaponData.ComboInputWindow)
@@ -144,13 +265,81 @@ public class SwordController : MonoBehaviour
         }
     }
 
+    // ===== 蓄力 =====
+
+    private void BeginCharge()
+    {
+        charging = true;
+        chargeTimer = 0f;
+        comboResetTimer = 0f;
+        if (weaponSprite != null) weaponBaseColor = weaponSprite.color;
+    }
+
+    private void UpdateCharge()
+    {
+        chargeTimer += Time.deltaTime;
+        float c = Charge01;
+
+        // 蓄力刀：劍越拉越後面；弓：指向滑鼠。蓄滿之後會微微抖動
+        float target = weaponData.IsMelee ? DefaultRestOffset() + Mathf.Sign(DefaultRestOffset()) * chargePullBack * c : 0f;
+        if (c >= 1f) target += Mathf.Sin(Time.time * 60f) * 2f;
+        currentOffset = Mathf.Lerp(currentOffset, target, 1f - Mathf.Exp(-returnSharpness * Time.deltaTime));
+        transform.rotation = Quaternion.Euler(0f, 0f, angle + currentOffset);
+
+        if (weaponSprite != null)
+        {
+            Color glow = c >= 1f ? Color.Lerp(chargeColor, Color.white, 0.5f + 0.5f * Mathf.Sin(Time.time * 25f)) : chargeColor;
+            weaponSprite.color = Color.Lerp(weaponBaseColor, glow, c);
+        }
+    }
+
+    private void EndCharge()
+    {
+        charging = false;
+        if (weaponSprite != null) weaponSprite.color = weaponBaseColor;
+    }
+
+    // ===== 射擊 / 施放 =====
+
+    private void FireProjectile(float damage, float speed)
+    {
+        if (projectilePrefab == null)
+        {
+            Debug.LogWarning("SwordController：沒有可以射的子彈 Prefab", this);
+            return;
+        }
+
+        Vector2 dir = Quaternion.Euler(0f, 0f, angle) * Vector2.right;
+        float tip = weaponHitBox != null ? weaponHitBox.TipDistance : 1f;
+        Vector3 spawn = transform.position + (Vector3)(dir * tip);
+
+        GameObject shot = Instantiate(projectilePrefab, spawn, Quaternion.identity);
+        ProjectileController pc = shot.GetComponent<ProjectileController>();
+        if (pc != null) pc.Launch(dir, speed, damage, weaponData.ProjectileColor);
+
+        LastProjectile = pc;
+        ShotsFired++;
+    }
+
+    /// <summary>法陣會放在哪：滑鼠的位置，太遠的話放在最遠距離</summary>
+    public Vector2 GetCastTarget()
+    {
+        Vector2 origin = transform.position;
+        Vector2 toMouse = mouseWorld - origin;
+        float range = weaponData != null ? weaponData.CastRange : 6f;
+        if (toMouse.magnitude > range) toMouse = toMouse.normalized * range;
+        return origin + toMouse;
+    }
+
+    // ===== 揮砍 =====
+
     void AttackRotation()
     {
         float prevT = Mathf.Clamp01(attackTimer / currentAttackDuration);
         attackTimer += Time.deltaTime;
 
         float t = Mathf.Clamp01(attackTimer / currentAttackDuration);
-        float swingRatio = Mathf.Max(0.05f, 1f - windupRatio - recoveryRatio);
+        float swingRatio = Mathf.Max(0.05f, 1f - activeWindupRatio - recoveryRatio);
         float windup = 1f - swingRatio - recoveryRatio;   // 實際的前搖比例（三段加起來 = 1）
 
         // 這一幀劍在「揮砍」那一段掃過的角度，交給 WeaponHitBox 檢查有沒有打到敵人
@@ -209,7 +398,7 @@ public class SwordController : MonoBehaviour
 
                 Debug.Log("Combo Step: " + comboStep);
 
-                StartAttack();
+                StartAttack(false);
             }
             else
             {
@@ -218,7 +407,7 @@ public class SwordController : MonoBehaviour
         }
     }
 
-    void StartAttack()
+    void StartAttack(bool charged)
     {
         if (weaponData == null ||
         weaponData.ComboAttacks == null ||
@@ -246,7 +435,9 @@ public class SwordController : MonoBehaviour
 
         currentAttack = weaponData.ComboAttacks[comboStep - 1];
         currentAttackDuration = Mathf.Max(0.01f, currentAttack.duration / attackSpeedMultiplier);
-        CurrentDamage = currentAttack.damage;
+        CurrentDamage = currentAttack.damage * chargeDamageMultiplier;
+        chargeDamageMultiplier = 1f;
+        activeWindupRatio = charged ? 0f : windupRatio;   // 蓄力刀放開就直接揮
 
         // 算好這一刀三段動作的角度（AttackData 的角度太小時，至少從一邊的 restAngle 甩到另一邊）
         float s = currentAttack.startAngle;
@@ -256,10 +447,11 @@ public class SwordController : MonoBehaviour
         float toSide = -back * Mathf.Max(Mathf.Abs(e), restAngle);    // 甩到的那一邊
 
         attackFromOffset = currentOffset;
-        windupTarget = fromSide + back * windupPullBack;   // 前搖：再往後拉一點
+        // 前搖：再往後拉一點（蓄力刀已經拉好了，就從現在的位置揮）
+        windupTarget = charged ? currentOffset : fromSide + back * windupPullBack;
         swingEnd = toSide - back * followThrough;          // 揮砍：甩過頭一點
         recoveryEnd = toSide;                              // 後搖：收回到另一邊的旁邊
-        Phase = SwingPhase.Windup;
+        Phase = charged ? SwingPhase.Swing : SwingPhase.Windup;
     }
 
     public void SetWeaponData(WeaponData newWeaponData)
@@ -270,6 +462,7 @@ public class SwordController : MonoBehaviour
             return;
         }
 
+        if (charging) EndCharge();
         weaponData = newWeaponData;
 
         isAttacking = false;
@@ -278,14 +471,18 @@ public class SwordController : MonoBehaviour
         comboStep = 0;
         comboResetTimer = 0f;
         comboQueued = false;
+        chargeDamageMultiplier = 1f;
+        nextFireTime = 0f;
         restOffset = DefaultRestOffset();
 
         Debug.Log("目前裝備武器：" + weaponData.WeaponName);
     }
 
-    // 平常劍放的那一邊：第一刀從哪一邊開始揮，就放在哪一邊
+    // 平常劍放的那一邊：第一刀從哪一邊開始揮，就放在哪一邊；遠程武器直接指向滑鼠
     private float DefaultRestOffset()
     {
+        if (weaponData != null && !weaponData.IsMelee) return 0f;
+
         float side = 1f;
         if (weaponData != null && weaponData.ComboAttacks != null && weaponData.ComboAttacks.Length > 0)
         {

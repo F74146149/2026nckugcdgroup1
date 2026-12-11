@@ -1096,9 +1096,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 945129303655287373, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1270460252}
-    - targetCorrespondingSourceObject: {fileID: 2928276035109791478, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
   m_SourcePrefab: {fileID: 100100000, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
 --- !u!4 &253131467 stripped
 Transform:
@@ -1399,6 +1396,9 @@ MonoBehaviour:
   format: Room {0} / {1}    Wave {2} / {3}
   clearedFormat: Room {0} / {1}    Cleared!
   bossFormat: Room {0} / {1}    BOSS
+  endlessFormat: Room {0}    Wave {2} / {3}
+  endlessClearedFormat: Room {0}    Cleared!
+  endlessBossFormat: Room {0}    BOSS
 --- !u!114 &327129954
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5668,6 +5668,62 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1801100238}
   m_CullTransparentMesh: 1
+--- !u!1 &1814854763
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1814854765}
+  - component: {fileID: 1814854764}
+  m_Layer: 0
+  m_Name: WeaponDropper
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1814854764
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1814854763}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16117ebadc164ef2b0d4a966ca7d1561, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponDropper
+  dropPool:
+  - {fileID: 11400000, guid: c39417dd050bd28418f24d8047b41c7c, type: 2}
+  - {fileID: 11400000, guid: a5fb9dc472f6bb847b42cce42b900740, type: 2}
+  - {fileID: 11400000, guid: 4824085779c3eec4ab06061eff5b25e4, type: 2}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  dropChance: 0.08
+  groundWeaponPrefab: {fileID: 790721997273295950, guid: d475efd0ad546bd4487a5ab0780da504, type: 3}
+  skipEquipped: 1
+  clearOnNewRoom: 1
+--- !u!4 &1814854765
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1814854763}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1833244567
 GameObject:
   m_ObjectHideFlags: 0
@@ -6993,3 +7049,4 @@ SceneRoots:
   - {fileID: 203601234077867745}
   - {fileID: 7208319779775298249}
   - {fileID: 253131466}
+  - {fileID: 1814854765}

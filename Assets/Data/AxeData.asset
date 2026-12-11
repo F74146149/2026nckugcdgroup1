@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WeaponData
   weaponName: Axe
   weaponSprite: {fileID: -7469502220655313498, guid: 8ebbcb90eb270c64786727849441e82f, type: 3}
+  attackType: 0
   comboAttacks:
   - damage: 45
     duration: 0.5
@@ -26,3 +27,16 @@ MonoBehaviour:
   comboResetDuration: 0.5
   comboInputWindow: 0.15
   weaponLength: 1.9
+  chargeTime: 0.8
+  maxChargeMultiplier: 2.5
+  minCharge: 0.25
+  projectileDamage: 20
+  projectileSpeed: 14
+  fireCooldown: 0.5
+  projectileColor: {r: 1, g: 1, b: 1, a: 1}
+  castRange: 6
+  castRadius: 1.5
+  castDelay: 0.5
+  castDamage: 40
+  castCooldown: 1.2
+  castColor: {r: 0.55, g: 0.35, b: 1, a: 1}

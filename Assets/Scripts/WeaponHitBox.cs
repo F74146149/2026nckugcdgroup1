@@ -24,6 +24,9 @@ public class WeaponHitBox : MonoBehaviour
     private Sprite fittedSprite;
     private float fittedLength = -1f;
 
+    /// <summary>武器尖端離玩家中心多遠（弓、弩從這裡射出箭）</summary>
+    public float TipDistance => gripDistance + (fittedLength > 0f ? fittedLength : defaultLength);
+
     void Start()
     {
         weaponController = GetComponentInParent<SwordController>();
