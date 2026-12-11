@@ -38,9 +38,16 @@ public class WaveManager : MonoBehaviour
 
     /// <summary>現在是第幾波（從 1 開始）</summary>
     public int CurrentWave { get; private set; }
-    public int TotalWaves => waves;
+    /// <summary>Inspector 設定的基本波數（第 1 間的波數）</summary>
+    public int BaseWaves => waves;
+    /// <summary>這間房間總共幾波（難度提高時可能比 Waves 多）</summary>
+    public int TotalWaves => difficulty.waves > 0 ? difficulty.waves : waves;
     /// <summary>場上還活著幾隻</summary>
     public int AliveEnemies => CountAliveEnemies();
+    /// <summary>這間房間的難度（GameManager 給的）</summary>
+    public RoomDifficulty Difficulty => difficulty;
+
+    private RoomDifficulty difficulty = RoomDifficulty.Normal;
 
     /// <summary>新的一波開始（第幾波, 總共幾波）</summary>
     public event Action<int, int> OnWaveStarted;
@@ -57,9 +64,16 @@ public class WaveManager : MonoBehaviour
         if (roomManager == null) roomManager = FindFirstObjectByType<RoomManager>();
     }
 
-    /// <summary>從第 1 波開始</summary>
+    /// <summary>從第 1 波開始（沒有加強）</summary>
     public void StartWaves()
     {
+        StartWaves(RoomDifficulty.Normal);
+    }
+
+    /// <summary>從第 1 波開始，生出來的敵人套用這間房間的難度</summary>
+    public void StartWaves(RoomDifficulty roomDifficulty)
+    {
+        difficulty = roomDifficulty;
         ClearEnemies();
         CurrentWave = 0;
         waitingForNextWave = false;
@@ -91,7 +105,7 @@ public class WaveManager : MonoBehaviour
         if (CountAliveEnemies() > 0) return;
 
         // 這一波打完了
-        if (CurrentWave >= waves)
+        if (CurrentWave >= TotalWaves)
         {
             spawning = false;
             Debug.Log("All waves cleared");
@@ -113,8 +127,8 @@ public class WaveManager : MonoBehaviour
         if (enemyCounter == null) enemyCounter = FindFirstObjectByType<EnemyCountManager>();
         if (enemyCounter != null) enemyCounter.enemyCount = count;
 
-        Debug.Log("Wave " + CurrentWave + " / " + waves + ": " + count + " enemies");
-        OnWaveStarted?.Invoke(CurrentWave, waves);
+        Debug.Log("Wave " + CurrentWave + " / " + TotalWaves + ": " + count + " enemies");
+        OnWaveStarted?.Invoke(CurrentWave, TotalWaves);
     }
 
     /// <summary>
@@ -178,7 +192,9 @@ public class WaveManager : MonoBehaviour
         }
 
         // 地圖越大（地板越多）敵人越多
+        // 難度越高每波越多（一樣不超過 Max Enemies Per Wave）
         int enemyCount = EnemiesForFloorTiles(roomManager.GetEnemySpawnPoints().Length);
+        enemyCount = Mathf.Clamp(Mathf.RoundToInt(enemyCount * difficulty.countMultiplier), minEnemiesPerWave, Mathf.Max(minEnemiesPerWave, maxEnemiesPerWave));
         enemyCount = Mathf.Min(enemyCount, availableSpawnPoints.Count);
 
         for (int i = 0; i < enemyCount; i++)
@@ -188,7 +204,8 @@ public class WaveManager : MonoBehaviour
             availableSpawnPoints.RemoveAt(spawnPointIndex);
             // 從清單裡所有敵人隨機挑（近戰、衝撞、遠程都會出現）
             GameObject enemyPrefab = validEnemyPrefabs[UnityEngine.Random.Range(0, validEnemyPrefabs.Count)];
-            Instantiate(enemyPrefab, position, Quaternion.identity, transform);
+            GameObject spawned = Instantiate(enemyPrefab, position, Quaternion.identity, transform);
+            difficulty.ApplyTo(spawned.GetComponent<EnemyController>());   // 越後面的房間敵人越強
         }
 
         return enemyCount;

@@ -96,6 +96,7 @@ public class GameResultUI : MonoBehaviour
         {
             int gold = CurrencyManager.Instance != null ? CurrencyManager.Instance.Gold : 0;
             detailText.text =
+                (RunRecord.CurrentRoom > 0 ? "Room: " + RunRecord.CurrentRoom + "    Best: " + RunRecord.BestRoom + "\n" : "") +
                 "Gold: " + gold + "\n" +
                 "Runs: " + RunRecord.TotalRuns + "    Clears: " + RunRecord.Clears;
         }

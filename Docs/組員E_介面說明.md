@@ -90,6 +90,25 @@ HitEffects.EnemyHit(enemy.gameObject, damage, isCrit);              // 敵人瞬
 - **Attack Speed Multiplier**：2 = 揮兩倍快（三段一起變短）。之後要做「攻擊速度」被動，改這個值就好。
 - 其他程式想知道現在打不打得到，用 `swordController.IsHitboxActive`；整段攻擊（含前後搖）是 `IsCurrentlyAttacking`。
 
+### 7 種武器（README 的武器種類）
+
+WeaponData 多了 **Attack Type**，`SwordController` 依照它決定怎麼攻擊：
+
+| README | WeaponData | Attack Type | 操作 | 數值 |
+|---|---|---|---|---|
+| 刀 | `SwordData` | Swing | 點擊揮砍，3 段連擊 | 20 / 25 / 40 |
+| 重型刀 | `AxeData` | Swing | 點擊揮砍，慢但痛 | 45 |
+| 快速刀 | `DaggerData` | Swing | 點擊揮砍，0.1 秒一刀 | 10～15 |
+| 蓄力刀 | `ChargeBladeData` | ChargeSwing | **按住**蓄力（劍往後拉、發光），**放開**揮一刀 | 30，蓄滿 1 秒 ×3 = 90 |
+| 弓 | `BowData` | ChargeShot | **按住**拉弓，**放開**射箭；蓄不到 30% 射不出去 | 20，蓄滿 0.8 秒 ×2.5 = 50 |
+| 弩 | `CrossbowData` | Shot | 點擊直接射，0.6 秒冷卻 | 30 |
+| 法器 | `MagicStaffData` | Cast | 點擊在**滑鼠位置**（最遠 7 格）放法陣，0.45 秒後爆炸 | 範圍 1.6 格、45 |
+
+- 弓、弩的箭用槍的子彈 Prefab（`ProjectileController.Launch(方向, 速度, 傷害, 顏色)`），會套用攻擊力、爆擊和打擊特效。
+- 法陣是 `MagicCircle`，爆炸時打到範圍內所有敵人。
+- 新的 4 張圖片（`Assets/picture/chargeblade.png`、`bow.png`、`crossbow.png`、`staff.png`）是程式畫的暫代圖，**可以直接換成美術畫的圖**（一樣橫的、握把在左邊、背景透明）。
+- 新增武器：Project 視窗右鍵 → Create → Weapon → Weapon Data，選 Attack Type、填數值。
+
 ---
 
 ## 組員 C（敵人）
@@ -111,8 +130,13 @@ HitEffects.EnemyHit(enemy.gameObject, damage, isCrit);              // 敵人瞬
 ### Boss
 
 SampleScene 裡的 `Boss`（黃色、1.5 倍大的 `Enemy(Melee)`，血量 300、打一下扣 **1 格**、掉 30 金幣），
-頭上有 `BossHealthBar` 血條。**開始時是藏起來的**，由 GameManager 在最後一間房間的小怪打完後放出來，
-打倒它才勝利（見組員 D 的流程）。`BossHealthBar` 的 Slider 連結不見時，會自己找 Boss 底下的 Slider。
+頭上有 `BossHealthBar` 血條。它是**範本，一直藏著**：每到 Boss 房間（第 5、10、15… 間），GameManager 複製一隻出來，
+也會套用那間的難度（第 5 間血量 480）。`BossHealthBar` 的 Slider 連結不見時，會自己找 Boss 底下的 Slider。
+
+### 小怪掉武器（`WeaponDropper`，組員 E）
+
+SampleScene 的 `WeaponDropper`：小怪死掉時 **8%** 機率在原地掉一把武器，走過去按 **F** 撿（戰鬥組的 `PlayerWeaponPickup`）。
+不會掉手上正在用的那把；Boss 不掉；換房間時沒撿的會清掉。Inspector 可以調 **Drop Chance** 和 **Drop Pool**（7 把都在裡面）。
 
 自己做新的地形也可以讓人變慢：Collider2D 勾 **Is Trigger**，再加上 `SlowZone` 元件，
 移動程式把速度乘上 `SlowZone.MultiplierFor(rb)`。
@@ -123,11 +147,26 @@ SampleScene 裡的 `Boss`（黃色、1.5 倍大的 `Enemy(Melee)`，血量 300�
 
 **已經在 `integration` branch 接好了**，D 之後請從 integration 繼續改（先把 integration merge 進 D）。
 
-流程：進場景 → 第 1 間房間 → 一波一波生敵人 → 全部打完 → 商店 → 按 Continue → 下一間房間 → 最後一間的小怪打完 → **Boss 出現** → 打倒 Boss → 勝利畫面
+流程（**無限關卡**，預設）：進場景 → 第 1 間房間 → 一波一波生敵人 → 全部打完 → 商店 → 按 Continue → 下一間 → …一直打下去，**直到玩家死掉**。
+每 5 間（第 5、10、15… 間）小怪打完會出 **Boss**，打倒 Boss 才進商店。失敗畫面會顯示這次到第幾間和最高紀錄（`RunRecord.BestRoom`）。
+GameManager 的 **Endless** 關掉就變回一般模式：打完 Rooms To Win 間（最後一間有 Boss）就勝利。
+
+**難度曲線**（GameManager 的「難度曲線」欄位，第 1 間全部 1 倍）：
+
+| 每多一間房間 | 預設 | 第 5 間 | 第 10 間 | 第 20 間 |
+|---|---|---|---|---|
+| 敵人血量 | +15% | ×1.6 | ×2.35 | ×3.85 |
+| 移動速度 | +3%（最多 1.6 倍） | ×1.12 | ×1.27 | ×1.57 |
+| 每波數量 | +8%（一樣不超過 24 隻） | ×1.32 | ×1.72 | ×2.52 |
+| 波數 | 每 4 間 +1 波（最多 6 波） | 4 波 | 5 波 | 6 波 |
+| 敵人傷害 | 每 8 間 +1 格 | 1 格 | 2 格 | 3 格 |
+| 掉的金幣 | +10%（商店每間也貴 25%） | ×1.4 | ×1.9 | ×2.9 |
+
+難度由 GameManager 算成 `RoomDifficulty`，交給 `WaveManager.StartWaves(difficulty)`，生敵人時用 `difficulty.ApplyTo(enemy)` 套上去。
 
 | 程式 | 做什麼 | Inspector 可以調的 |
 |---|---|---|
-| `GameManager` | 整局流程：開局、開商店、換房間、放出 Boss、勝利。Boss 出現在離玩家至少 5 格的地板上；畫面上方顯示「BOSS」 | Rooms To Win（幾間算贏）、Price Increase Per Room（每間商品貴多少）、**Boss**（場景裡的 Boss 物件；留空 = 打完最後一間直接勝利）、Boss Spawn Distance |
+| `GameManager` | 整局流程：開局、開商店、換房間、Boss 房間放出 Boss、難度曲線。Boss 出現在離玩家至少 5 格的地板上；畫面上方顯示「Room 7    Wave 2 / 4」或「BOSS」 | **Endless**、Rooms To Win（一般模式幾間算贏）、Price Increase Per Room、**Boss**（範本）、Boss Spawn Distance、**Boss Every Rooms**（5）、難度曲線各數值 |
 | `WaveManager` | 一波清完才生下一波；敵人放在它底下，用「還剩幾隻」判斷打完沒。每波數量跟地圖大小成正比：地板格數 ÷ 100（四捨五入），最少 4 隻、最多 24 隻（最小的地圖約 4 隻，最大的約 22 隻）；從 Enemy Prefabs 清單**全部**隨機挑 | Enemy Prefabs、Waves、Time Between Waves、Tiles Per Enemy（100）、Min / Max Enemies Per Wave（4 / 24）、Safe Radius |
 | `RoomManager` | 生成地圖；換房間時會先清掉舊地圖 | 地板、牆、石頭、水的 prefab |
 | `water.prefab` | 水可以走過去，但在裡面速度 × 0.5（`SlowZone`） | SlowZone 的 Speed Multiplier |

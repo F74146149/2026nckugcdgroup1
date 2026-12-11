@@ -8,6 +8,14 @@ public class EnemyContactDamage : MonoBehaviour
 
     private float nextHitTime;
 
+    public int Damage => damage;
+
+    /// <summary>難度提高時多扣幾格（GameManager 的難度曲線用）</summary>
+    public void AddDamage(int extra)
+    {
+        damage = Mathf.Max(0, damage + extra);
+    }
+
     private void OnTriggerStay2D(Collider2D other)
     {
         if (Time.time < nextHitTime)
