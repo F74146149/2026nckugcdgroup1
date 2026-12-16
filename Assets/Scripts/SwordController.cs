@@ -7,6 +7,9 @@ using UnityEngine;
 ///   ChargeShot   蓄力射擊（弓）：按住拉弓、放開射箭，蓄力不夠射不出去
 ///   Shot         直接射擊（弩）：點一下就射
 ///   Cast         指定施放（法器）：在滑鼠的位置放法陣，一下子後爆炸
+///
+/// Combo（WeaponData 的 Finisher）：連續攻擊 Finisher After 下之後，下一次攻擊變成特殊攻擊，
+/// 例如劍的劍氣、弓的貫穿強化箭。集滿時玩家頭上的小方塊和武器會發金光。
 /// </summary>
 public class SwordController : MonoBehaviour
 {
@@ -97,6 +100,31 @@ public class SwordController : MonoBehaviour
     private float recoveryEnd;        // 收招停在哪
     private float activeWindupRatio;  // 這一刀的前搖比例（蓄力刀放開時沒有前搖，蓄力就是前搖）
 
+    // ===== Combo =====
+    /// <summary>已經連續攻擊幾下（集滿後下一次是特殊攻擊）</summary>
+    public int ComboCount => comboCount;
+    /// <summary>下一次攻擊是特殊攻擊</summary>
+    public bool FinisherReady => weaponData != null && weaponData.Finisher != WeaponFinisher.None && comboCount >= weaponData.FinisherAfter;
+    /// <summary>上一次放出的特殊攻擊</summary>
+    public WeaponFinisher LastFinisher { get; private set; }
+    /// <summary>特殊攻擊放了幾次</summary>
+    public int FinishersUsed { get; private set; }
+    public SlashWave LastWave { get; private set; }
+
+    private static readonly Color ReadyGlow = new Color(1f, 0.82f, 0.3f);
+    private static readonly Color WaveColor = new Color(0.6f, 0.92f, 1f);
+    private static readonly Color SlamColor = new Color(1f, 0.6f, 0.2f);
+    private static readonly Color KnifeColor = new Color(0.85f, 0.88f, 0.95f);
+
+    private int comboCount;
+    private float lastAttackTime;
+    private WeaponFinisher attackFinisher = WeaponFinisher.None;   // 這一刀要放的特殊攻擊
+    private bool attackFinisherFired;
+    private bool spinning;                                         // 迴旋斬：這一刀轉一整圈
+    private float spinBack;
+    private ComboPips pips;
+    private HitFlash playerFlash;
+
     private bool charging;
     private float chargeTimer;
     private float chargeDamageMultiplier = 1f;
@@ -121,6 +149,44 @@ public class SwordController : MonoBehaviour
 
         restOffset = DefaultRestOffset();
         currentOffset = restOffset;
+        if (weaponSprite != null) weaponBaseColor = weaponSprite.color;
+        pips = ComboPips.Create(skillController != null ? skillController.transform : transform);
+    }
+
+    // 集滿時武器發金光；太久沒攻擊就重新算；更新頭上的小方塊
+    private void UpdateCombo()
+    {
+        if (comboCount > 0 && !isAttacking && !charging && weaponData != null &&
+            Time.time - lastAttackTime > weaponData.FinisherKeepTime)
+        {
+            comboCount = 0;
+        }
+
+        bool hasFinisher = weaponData != null && weaponData.Finisher != WeaponFinisher.None;
+        if (pips != null) pips.Set(comboCount, hasFinisher ? weaponData.FinisherAfter : 0, FinisherReady);
+
+        if (weaponSprite == null || charging) return;
+        if (playerFlash == null && skillController != null) playerFlash = skillController.GetComponent<HitFlash>();
+        if (playerFlash != null && playerFlash.IsFlashing) return;   // 玩家受傷閃紅時先不要動顏色
+        weaponSprite.color = FinisherReady
+            ? Color.Lerp(weaponBaseColor, ReadyGlow, 0.55f + 0.45f * Mathf.Sin(Time.time * 12f))
+            : weaponBaseColor;
+    }
+
+    /// <summary>每次真的出手時呼叫：這一次是不是特殊攻擊？</summary>
+    private WeaponFinisher RegisterAttack()
+    {
+        lastAttackTime = Time.time;
+        if (FinisherReady)
+        {
+            comboCount = 0;
+            FinishersUsed++;
+            LastFinisher = weaponData.Finisher;
+            Debug.Log("Finisher: " + LastFinisher);
+            return LastFinisher;
+        }
+        if (weaponData != null && weaponData.Finisher != WeaponFinisher.None) comboCount++;
+        return WeaponFinisher.None;
     }
 
     void OnDisable()
@@ -149,6 +215,7 @@ public class SwordController : MonoBehaviour
 
         if (Input.GetMouseButtonDown(0)) PressAttack();
         if (Input.GetMouseButtonUp(0)) ReleaseAttack();
+        UpdateCombo();
 
         if (isAttacking)
         {
@@ -204,7 +271,16 @@ public class SwordController : MonoBehaviour
             case WeaponAttackType.Shot:
                 if (Time.time >= nextFireTime)
                 {
-                    FireProjectile(weaponData.ProjectileDamage, weaponData.ProjectileSpeed);
+                    if (RegisterAttack() == WeaponFinisher.ScatterShot)
+                    {
+                        // 散射：扇形 5 支
+                        FireFan(5, 40f, weaponData.ProjectileDamage * weaponData.FinisherDamageMultiplier,
+                                weaponData.ProjectileSpeed, weaponData.ProjectileColor, 1f);
+                    }
+                    else
+                    {
+                        FireProjectile(weaponData.ProjectileDamage, weaponData.ProjectileSpeed);
+                    }
                     nextFireTime = Time.time + weaponData.FireCooldown;
                 }
                 break;
@@ -212,8 +288,12 @@ public class SwordController : MonoBehaviour
             case WeaponAttackType.Cast:
                 if (Time.time >= nextFireTime)
                 {
-                    LastCast = MagicCircle.Spawn(GetCastTarget(), weaponData.CastRadius, weaponData.CastDelay,
-                                                 weaponData.CastDamage, weaponData.CastColor);
+                    Vector2 target = GetCastTarget();
+                    if (RegisterAttack() == WeaponFinisher.ChainCircles)
+                        CastChainCircles(target);
+                    else
+                        LastCast = MagicCircle.Spawn(target, weaponData.CastRadius, weaponData.CastDelay,
+                                                     weaponData.CastDamage, weaponData.CastColor);
                     nextFireTime = Time.time + weaponData.CastCooldown;
                 }
                 break;
@@ -240,8 +320,12 @@ public class SwordController : MonoBehaviour
             if (charge < weaponData.MinCharge) return;   // 弓沒拉開就射不出去
 
             float power = weaponData.MinCharge >= 1f ? 1f : (charge - weaponData.MinCharge) / (1f - weaponData.MinCharge);
-            FireProjectile(weaponData.ProjectileDamage * Mathf.Lerp(1f, weaponData.MaxChargeMultiplier, power),
-                           weaponData.ProjectileSpeed * Mathf.Lerp(0.6f, 1.2f, power));
+            float damage = weaponData.ProjectileDamage * Mathf.Lerp(1f, weaponData.MaxChargeMultiplier, power);
+            float speed = weaponData.ProjectileSpeed * Mathf.Lerp(0.6f, 1.2f, power);
+            if (RegisterAttack() == WeaponFinisher.PowerArrow)
+                FireProjectile(damage * weaponData.FinisherDamageMultiplier, speed * 1.2f, 0f, 2.2f, true, ReadyGlow);   // 大箭、貫穿
+            else
+                FireProjectile(damage, speed);
             nextFireTime = Time.time + weaponData.FireCooldown;
         }
     }
@@ -272,7 +356,6 @@ public class SwordController : MonoBehaviour
         charging = true;
         chargeTimer = 0f;
         comboResetTimer = 0f;
-        if (weaponSprite != null) weaponBaseColor = weaponSprite.color;
     }
 
     private void UpdateCharge()
@@ -303,19 +386,48 @@ public class SwordController : MonoBehaviour
 
     private void FireProjectile(float damage, float speed)
     {
+        FireProjectile(damage, speed, 0f, 1f, false, weaponData.ProjectileColor);
+    }
+
+    // count 支箭，平均分布在 spread 度的扇形裡
+    private void FireFan(int count, float spread, float damage, float speed, Color color, float size)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            float offset = count == 1 ? 0f : Mathf.Lerp(-spread * 0.5f, spread * 0.5f, i / (float)(count - 1));
+            FireProjectile(damage, speed, offset, size, false, color);
+        }
+    }
+
+    // 連環法陣：中間一個大的，周圍接連再炸 4 個
+    private void CastChainCircles(Vector2 target)
+    {
+        float r = weaponData.CastRadius;
+        float dmg = weaponData.CastDamage * weaponData.FinisherDamageMultiplier;
+        LastCast = MagicCircle.Spawn(target, r * 1.3f, weaponData.CastDelay, dmg, weaponData.CastColor);
+        for (int i = 0; i < 4; i++)
+        {
+            float a = (45f + 90f * i) * Mathf.Deg2Rad;
+            Vector2 pos = target + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (r * 1.7f);
+            MagicCircle.Spawn(pos, r * 0.8f, weaponData.CastDelay + 0.15f * (i + 1), dmg * 0.7f, weaponData.CastColor);
+        }
+    }
+
+    private void FireProjectile(float damage, float speed, float angleOffset, float size, bool pierce, Color color)
+    {
         if (projectilePrefab == null)
         {
             Debug.LogWarning("SwordController：沒有可以射的子彈 Prefab", this);
             return;
         }
 
-        Vector2 dir = Quaternion.Euler(0f, 0f, angle) * Vector2.right;
+        Vector2 dir = Quaternion.Euler(0f, 0f, angle + angleOffset) * Vector2.right;
         float tip = weaponHitBox != null ? weaponHitBox.TipDistance : 1f;
         Vector3 spawn = transform.position + (Vector3)(dir * tip);
 
         GameObject shot = Instantiate(projectilePrefab, spawn, Quaternion.identity);
         ProjectileController pc = shot.GetComponent<ProjectileController>();
-        if (pc != null) pc.Launch(dir, speed, damage, weaponData.ProjectileColor);
+        if (pc != null) pc.Launch(dir, speed, damage, color, size, pierce);
 
         LastProjectile = pc;
         ShotsFired++;
@@ -352,6 +464,13 @@ public class SwordController : MonoBehaviour
                 Mathf.Lerp(windupTarget, swingEnd, EaseOut((sweepTo - windup) / swingRatio)));
         }
 
+        // 開始揮的那一瞬間放出特殊攻擊（劍氣、震地、飛刀）
+        if (!attackFinisherFired && t >= windup)
+        {
+            attackFinisherFired = true;
+            FireMeleeFinisher();
+        }
+
         if (t < windup)
         {
             // 前搖：從現在的位置拉到起始角度後面一點，慢慢加速
@@ -380,6 +499,13 @@ public class SwordController : MonoBehaviour
             Phase = SwingPhase.Idle;
             currentOffset = recoveryEnd;
             restOffset = recoveryEnd;   // 劍先停在揮過去的那一邊
+            if (spinning)
+            {
+                // 轉了一整圈，角度扣回來，劍回到平常放的那一邊
+                spinning = false;
+                currentOffset += spinBack * 360f;
+                restOffset = DefaultRestOffset();
+            }
 
             if (comboStep >= MaxComboStep)
             {
@@ -404,6 +530,28 @@ public class SwordController : MonoBehaviour
             {
                 comboResetTimer = weaponData.ComboResetDuration;
             }
+        }
+    }
+
+    // 揮砍類武器的特殊攻擊
+    private void FireMeleeFinisher()
+    {
+        Vector2 aim = Quaternion.Euler(0f, 0f, startAngle) * Vector2.right;
+        float damage = CurrentDamage * weaponData.FinisherDamageMultiplier;
+        switch (attackFinisher)
+        {
+            case WeaponFinisher.SwordWave:
+                LastWave = SlashWave.Spawn((Vector2)transform.position + aim * 1f, aim, damage, WaveColor);
+                break;
+            case WeaponFinisher.GroundSlam:
+                LastCast = MagicCircle.Shockwave(transform.position, 3f, damage, SlamColor);
+                break;
+            case WeaponFinisher.KnifeFan:
+                float aimed = angle;
+                angle = startAngle;   // 朝這一刀的方向丟
+                FireFan(5, 60f, damage, 16f, KnifeColor, 0.8f);
+                angle = aimed;
+                break;
         }
     }
 
@@ -437,6 +585,8 @@ public class SwordController : MonoBehaviour
         currentAttackDuration = Mathf.Max(0.01f, currentAttack.duration / attackSpeedMultiplier);
         CurrentDamage = currentAttack.damage * chargeDamageMultiplier;
         chargeDamageMultiplier = 1f;
+        attackFinisher = RegisterAttack();
+        attackFinisherFired = false;
         activeWindupRatio = charged ? 0f : windupRatio;   // 蓄力刀放開就直接揮
 
         // 算好這一刀三段動作的角度（AttackData 的角度太小時，至少從一邊的 restAngle 甩到另一邊）
@@ -451,6 +601,17 @@ public class SwordController : MonoBehaviour
         windupTarget = charged ? currentOffset : fromSide + back * windupPullBack;
         swingEnd = toSide - back * followThrough;          // 揮砍：甩過頭一點
         recoveryEnd = toSide;                              // 後搖：收回到另一邊的旁邊
+
+        spinning = attackFinisher == WeaponFinisher.SpinSlash;
+        if (spinning)
+        {
+            // 迴旋斬：從現在的位置轉一整圈，傷害也比較高
+            CurrentDamage *= weaponData.FinisherDamageMultiplier;
+            currentAttackDuration *= 1.3f;
+            spinBack = back;
+            swingEnd = windupTarget - back * 360f;
+            recoveryEnd = swingEnd;
+        }
         Phase = charged ? SwingPhase.Swing : SwingPhase.Windup;
     }
 
@@ -473,6 +634,8 @@ public class SwordController : MonoBehaviour
         comboQueued = false;
         chargeDamageMultiplier = 1f;
         nextFireTime = 0f;
+        comboCount = 0;          // 換武器 combo 重新算
+        spinning = false;
         restOffset = DefaultRestOffset();
 
         Debug.Log("目前裝備武器：" + weaponData.WeaponName);

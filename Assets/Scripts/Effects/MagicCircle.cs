@@ -5,6 +5,9 @@ using UnityEngine;
 /// 法器的法陣（組員 E）：放在地上，內圈慢慢長到外圈（倒數），長滿就爆炸，
 /// 打到圓圈裡所有的敵人（套用攻擊力、爆擊），然後閃一下消失。
 /// 用 MagicCircle.Spawn(位置, 半徑, 幾秒後爆炸, 傷害, 顏色) 產生。
+///
+/// 斧頭的「震地」也用它：MagicCircle.Shockwave(位置, 半徑, 傷害, 顏色)
+/// → 馬上爆炸、光圈從中間往外擴散、把敵人震退。
 /// </summary>
 public class MagicCircle : MonoBehaviour
 {
@@ -20,6 +23,8 @@ public class MagicCircle : MonoBehaviour
     private float timer;
     private LineRenderer outer;
     private LineRenderer inner;
+
+    private bool shockwave;   // 震地：光圈往外擴散、震退敵人
 
     public bool HasExploded { get; private set; }
     public float Radius => radius;
@@ -37,6 +42,16 @@ public class MagicCircle : MonoBehaviour
         circle.color = color;
         circle.Build();
         return circle;
+    }
+
+    /// <summary>震地衝擊波：馬上爆炸，光圈往外擴散，震退敵人</summary>
+    public static MagicCircle Shockwave(Vector2 position, float radius, float damage, Color color)
+    {
+        MagicCircle wave = Spawn(position, radius, 0f, damage, color);
+        wave.name = "Shockwave";
+        wave.shockwave = true;
+        SetCircle(wave.outer, 0.2f);
+        return wave;
     }
 
     private void Build()
@@ -87,6 +102,12 @@ public class MagicCircle : MonoBehaviour
 
         // 爆炸後閃白再淡出
         float f = Mathf.Clamp01((timer - delay) / FadeTime);
+        if (shockwave)
+        {
+            // 光圈從中間往外衝
+            SetCircle(outer, Mathf.Lerp(0.2f, radius, f));
+            SetCircle(inner, Mathf.Lerp(0.1f, radius * 0.8f, f));
+        }
         Color c = Color.Lerp(Color.white, color, f);
         c.a = 1f - f;
         outer.startColor = outer.endColor = c;
@@ -109,6 +130,7 @@ public class MagicCircle : MonoBehaviour
             if (enemy == null || !hit.Add(enemy)) continue;
 
             float dealt = DamageCalculator.Calculate(damage, out bool isCrit);
+            if (shockwave) enemy.Knockback();
             enemy.TakeDamage_E(dealt);
             HitEffects.EnemyHit(enemy.gameObject, dealt, isCrit);
         }

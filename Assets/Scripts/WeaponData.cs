@@ -19,6 +19,19 @@ public enum WeaponAttackType
     Cast,         // 指定施放：法器（在滑鼠的位置放法陣，一下子後爆炸）
 }
 
+/// <summary>combo 終結技：連續攻擊幾下之後，下一次攻擊變成的特殊攻擊</summary>
+public enum WeaponFinisher
+{
+    None,
+    SwordWave,    // 劍氣：往前飛的半月形劍氣，貫穿敵人（刀）
+    GroundSlam,   // 震地：以玩家為中心的衝擊波，震退周圍敵人（重型刀）
+    KnifeFan,     // 飛刀：往前扇形丟出 5 把飛刀（快速刀）
+    SpinSlash,    // 迴旋斬：轉一整圈（蓄力刀）
+    PowerArrow,   // 貫穿強化箭：傷害加倍、穿過所有敵人（弓）
+    ScatterShot,  // 散射：扇形射出 5 支箭（弩）
+    ChainCircles, // 連環法陣：中間一個大的，周圍接連再炸 4 個（法器）
+}
+
 [CreateAssetMenu(fileName ="New Weapon", menuName = "Weapon/Weapon Data")]
 public class WeaponData : ScriptableObject
 {
@@ -64,6 +77,20 @@ public class WeaponData : ScriptableObject
     [SerializeField] private float castDamage = 40f;
     [Min(0f)] [SerializeField] private float castCooldown = 1.2f;
     [SerializeField] private Color castColor = new Color(0.55f, 0.35f, 1f);
+
+    [Header("Combo（連續攻擊幾下後，下一次變成特殊攻擊）")]
+    [SerializeField] private WeaponFinisher finisher = WeaponFinisher.None;
+    [Tooltip("打幾下之後，下一次放特殊攻擊（3 = 第 4 下是特殊攻擊）")]
+    [Min(1)] [SerializeField] private int finisherAfter = 3;
+    [Tooltip("幾秒沒攻擊就重新算")]
+    [Min(0.1f)] [SerializeField] private float finisherKeepTime = 2.5f;
+    [Tooltip("特殊攻擊的傷害是原本的幾倍")]
+    [Min(0f)] [SerializeField] private float finisherDamageMultiplier = 1.5f;
+
+    public WeaponFinisher Finisher => finisher;
+    public int FinisherAfter => finisherAfter;
+    public float FinisherKeepTime => finisherKeepTime;
+    public float FinisherDamageMultiplier => finisherDamageMultiplier;
 
     public string WeaponName => weaponName;
     public float WeaponLength => weaponLength;

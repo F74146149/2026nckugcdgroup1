@@ -48,3 +48,7 @@ MonoBehaviour:
   castDamage: 40
   castCooldown: 1.2
   castColor: {r: 0.55, g: 0.35, b: 1, a: 1}
+  finisher: 3
+  finisherAfter: 5
+  finisherKeepTime: 2
+  finisherDamageMultiplier: 1

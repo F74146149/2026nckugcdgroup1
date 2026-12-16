@@ -109,6 +109,24 @@ WeaponData 多了 **Attack Type**，`SwordController` 依照它決定怎麼攻�
 - 新的 4 張圖片（`Assets/picture/chargeblade.png`、`bow.png`、`crossbow.png`、`staff.png`）是程式畫的暫代圖，**可以直接換成美術畫的圖**（一樣橫的、握把在左邊、背景透明）。
 - 新增武器：Project 視窗右鍵 → Create → Weapon → Weapon Data，選 Attack Type、填數值。
 
+### 武器 Combo（特殊攻擊）
+
+WeaponData 的 **Combo** 欄位：連續攻擊 **Finisher After** 下之後，**下一次**攻擊變成特殊攻擊。
+玩家頭上的小方塊（`ComboPips`）顯示累積幾下，集滿時方塊和武器會閃金光。
+**Finisher Keep Time** 秒沒攻擊、或換武器，就重新算。
+
+| 武器 | 打幾下後 | Finisher | 效果 |
+|---|---|---|---|
+| 劍 | 3 | SwordWave | 半月形劍氣往前飛約 9 格，貫穿敵人，碰到牆或石頭消失（傷害 ×1.2） |
+| 斧頭 | 2 | GroundSlam | 以玩家為中心 3 格的衝擊波，震退敵人（×1.5） |
+| 匕首 | 5 | KnifeFan | 扇形丟 5 把飛刀（每把 ×1） |
+| 蓄力刀 | 2 | SpinSlash | 轉一整圈，背後也打得到（×1.3，再乘蓄力倍率） |
+| 弓 | 3 | PowerArrow | 大箭、貫穿所有敵人（×2） |
+| 弩 | 4 | ScatterShot | 扇形射 5 支箭（每支 ×0.8） |
+| 法杖 | 2 | ChainCircles | 中間 1 個大法陣，周圍再接連炸 4 個（周圍 ×0.7） |
+
+想做新的特殊攻擊：在 `WeaponFinisher` 加一個名字，再到 `SwordController` 的 `FireMeleeFinisher()`（揮砍類）或射擊、施放那幾段加上效果。
+
 ---
 
 ## 組員 C（敵人）
@@ -168,9 +186,15 @@ GameManager 的 **Endless** 關掉就變回一般模式：打完 Rooms To Win �
 |---|---|---|
 | `GameManager` | 整局流程：開局、開商店、換房間、Boss 房間放出 Boss、難度曲線。Boss 出現在離玩家至少 5 格的地板上；畫面上方顯示「Room 7    Wave 2 / 4」或「BOSS」 | **Endless**、Rooms To Win（一般模式幾間算贏）、Price Increase Per Room、**Boss**（範本）、Boss Spawn Distance、**Boss Every Rooms**（5）、難度曲線各數值 |
 | `WaveManager` | 一波清完才生下一波；敵人放在它底下，用「還剩幾隻」判斷打完沒。每波數量跟地圖大小成正比：地板格數 ÷ 100（四捨五入），最少 4 隻、最多 24 隻（最小的地圖約 4 隻，最大的約 22 隻）；從 Enemy Prefabs 清單**全部**隨機挑 | Enemy Prefabs、Waves、Time Between Waves、Tiles Per Enemy（100）、Min / Max Enemies Per Wave（4 / 24）、Safe Radius |
-| `RoomManager` | 生成地圖；換房間時會先清掉舊地圖 | 地板、牆、石頭、水的 prefab |
+| `RoomManager` | 生成地圖；換房間時會先清掉舊地圖 | 地板、牆、石頭、水的 prefab、**Merge Floor**（地板合併成一塊，比較不卡；換成有花紋的地板圖時請關掉） |
 | `water.prefab` | 水可以走過去，但在裡面速度 × 0.5（`SlowZone`） | SlowZone 的 Speed Multiplier |
 | `EnemyCountManager` | 只記數量，**不再暫停遊戲** | |
+
+**讓遊戲順的幾個原則**（不然會看起來像幀數很低）：
+
+- 會動的物件，Rigidbody2D 的 **Interpolate** 要設成 **Interpolate**（玩家、敵人、子彈都設好了）。物理每秒只更新 50 次，不開的話鏡頭跟著玩家會一頓一頓的。
+- 一次生很多東西的話，分好幾幀生（WaveManager 每幀最多生 3 隻敵人）。
+- 不要每一幀 `Debug.Log`、`Instantiate`、`GameObject.Find`。
 
 想在畫面上顯示「Room 1 / 3」「Wave 2 / 3」可以監聽：
 
