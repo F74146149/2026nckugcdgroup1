@@ -5701,10 +5701,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: c39417dd050bd28418f24d8047b41c7c, type: 2}
   - {fileID: 11400000, guid: a5fb9dc472f6bb847b42cce42b900740, type: 2}
   - {fileID: 11400000, guid: 4824085779c3eec4ab06061eff5b25e4, type: 2}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: 85bc1459acf6b5d4b921fc222743a6da, type: 2}
+  - {fileID: 11400000, guid: e8fcd4456d4a47648880ddb5f273d6c0, type: 2}
+  - {fileID: 11400000, guid: 29b55988390c42d47a4c785f0de5f626, type: 2}
+  - {fileID: 11400000, guid: 3031a0bea13d62f44b29dd8b1c0fd509, type: 2}
   dropChance: 0.08
   groundWeaponPrefab: {fileID: 790721997273295950, guid: d475efd0ad546bd4487a5ab0780da504, type: 3}
   skipEquipped: 1

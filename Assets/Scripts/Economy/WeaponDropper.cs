@@ -54,6 +54,10 @@ public class WeaponDropper : MonoBehaviour
     {
         game = FindFirstObjectByType<GameManager>();
         if (game != null) game.OnRoomStarted += HandleRoomStarted;
+
+        int empty = dropPool.FindAll(w => w == null).Count;
+        if (empty > 0)
+            Debug.LogWarning("WeaponDropper：Drop Pool 有 " + empty + " 格是空的，那幾把武器不會掉", this);
     }
 
     private void OnDestroy()
