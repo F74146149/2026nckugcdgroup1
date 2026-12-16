@@ -32,6 +32,11 @@ public class WaveManager : MonoBehaviour
     [Min(1)] [SerializeField] private int maxEnemiesPerWave = 24;
     [Tooltip("離玩家至少幾格才會生敵人，避免一出生就撞到玩家")]
     [Min(0f)] [SerializeField] private float safeRadius = 3f;
+    [Tooltip("每一幀最多生幾隻（一大波分成好幾幀生，遊戲才不會卡一下）")]
+    [Min(1)] [SerializeField] private int spawnPerFrame = 3;
+
+    // 這一波還沒生出來的敵人（分批生）
+    private readonly Queue<KeyValuePair<GameObject, Vector3>> pendingSpawns = new Queue<KeyValuePair<GameObject, Vector3>>();
 
     /// <summary>正在打波次中（還沒全部打完）</summary>
     [NonSerialized] public bool spawning = false;
@@ -42,8 +47,8 @@ public class WaveManager : MonoBehaviour
     public int BaseWaves => waves;
     /// <summary>這間房間總共幾波（難度提高時可能比 Waves 多）</summary>
     public int TotalWaves => difficulty.waves > 0 ? difficulty.waves : waves;
-    /// <summary>場上還活著幾隻</summary>
-    public int AliveEnemies => CountAliveEnemies();
+    /// <summary>場上還活著幾隻（包含這一波還沒生出來的）</summary>
+    public int AliveEnemies => CountAliveEnemies() + pendingSpawns.Count;
     /// <summary>這間房間的難度（GameManager 給的）</summary>
     public RoomDifficulty Difficulty => difficulty;
 
@@ -99,6 +104,13 @@ public class WaveManager : MonoBehaviour
                 waitingForNextWave = false;
                 SpawnNextWave();
             }
+            return;
+        }
+
+        // 這一波還沒生完：繼續生，生完才檢查打完了沒
+        if (pendingSpawns.Count > 0)
+        {
+            SpawnPending();
             return;
         }
 
@@ -204,11 +216,22 @@ public class WaveManager : MonoBehaviour
             availableSpawnPoints.RemoveAt(spawnPointIndex);
             // 從清單裡所有敵人隨機挑（近戰、衝撞、遠程都會出現）
             GameObject enemyPrefab = validEnemyPrefabs[UnityEngine.Random.Range(0, validEnemyPrefabs.Count)];
-            GameObject spawned = Instantiate(enemyPrefab, position, Quaternion.identity, transform);
-            difficulty.ApplyTo(spawned.GetComponent<EnemyController>());   // 越後面的房間敵人越強
+            pendingSpawns.Enqueue(new KeyValuePair<GameObject, Vector3>(enemyPrefab, position));
         }
 
+        SpawnPending();   // 第一批馬上出現，剩下的接下來幾幀生
         return enemyCount;
+    }
+
+    // 生出排隊中的敵人，每一幀最多 spawnPerFrame 隻
+    private void SpawnPending()
+    {
+        for (int i = 0; i < spawnPerFrame && pendingSpawns.Count > 0; i++)
+        {
+            KeyValuePair<GameObject, Vector3> next = pendingSpawns.Dequeue();
+            GameObject spawned = Instantiate(next.Key, next.Value, Quaternion.identity, transform);
+            difficulty.ApplyTo(spawned.GetComponent<EnemyController>());   // 越後面的房間敵人越強
+        }
     }
 
     private int CountAliveEnemies()
@@ -223,6 +246,7 @@ public class WaveManager : MonoBehaviour
 
     private void ClearEnemies()
     {
+        pendingSpawns.Clear();
         foreach (Transform child in transform)
         {
             Destroy(child.gameObject);

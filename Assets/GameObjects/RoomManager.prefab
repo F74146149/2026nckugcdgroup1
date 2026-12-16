@@ -48,5 +48,6 @@ MonoBehaviour:
   wall: {fileID: 8347277467152715857, guid: 2125be23f0646ef4abda39efe2d94897, type: 3}
   rock: {fileID: 8070104839831663646, guid: 82883d67eed80fa4796502d241546d3d, type: 3}
   water: {fileID: 475616723658164963, guid: ab20050891a14504e8f7bc2879476d28, type: 3}
+  mergeFloor: 1
   map_height: 0
   map_width: 0

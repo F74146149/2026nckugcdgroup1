@@ -11,6 +11,10 @@ public class RoomManager : MonoBehaviour
     [SerializeField] GameObject rock;
     [SerializeField] GameObject water;
 
+    [Header("效能")]
+    [Tooltip("地板合併成一大塊：現在的地板是純色，看起來一樣，但少生成約 2000 個物件，換房間比較不會卡。\n之後地板換成有花紋的圖，把這個關掉就會恢復一格一格鋪")]
+    [SerializeField] private bool mergeFloor = true;
+
     public int map_height;
     public int map_width;
     private readonly List<Vector3> enemySpawnPoints = new List<Vector3>();
@@ -36,6 +40,8 @@ public class RoomManager : MonoBehaviour
         // 水也避開正中間，不然玩家一出生可能卡在水裡
         PlaceClusters(terrain, water, Random.Range(2, 4), true);
 
+        if (mergeFloor) PlaceMergedFloor();
+
         for (int x = 0; x < map_width; x++)
         {
             for (int y = 0; y < map_height; y++)
@@ -56,11 +62,21 @@ public class RoomManager : MonoBehaviour
                 if (!isBorder && terrain[x, y] == null)
                 {
                     enemySpawnPoints.Add(new Vector3(position.x,position.y,0f));
+                    if (mergeFloor) continue;   // 地板已經用一大塊鋪好了
                 }
 
                 Instantiate(prefab, position, Quaternion.identity, transform);
             }
         }
+    }
+
+    // 用一塊放大的地板鋪滿牆裡面（放在最後面，石頭和水才會蓋在上面）
+    private void PlaceMergedFloor()
+    {
+        GameObject big = Instantiate(floor, new Vector3(0f, 0f, 10.5f), Quaternion.identity, transform);
+        big.name = "Floor (merged)";
+        Vector3 s = big.transform.localScale;
+        big.transform.localScale = new Vector3(s.x * (map_width - 2), s.y * (map_height - 2), s.z);
     }
 
     public Vector3[] GetEnemySpawnPoints()

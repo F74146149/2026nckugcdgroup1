@@ -62,7 +62,6 @@ public class WeaponHitBox : MonoBehaviour
 
         hitEnemies.Add(enemy);
 
-        Debug.Log("取得EnemyController");
         enemy.Knockback();
 
         // 套用被動能力（攻擊力、爆擊）後的傷害（組員 E 的 DamageCalculator）
@@ -84,7 +83,8 @@ public class WeaponHitBox : MonoBehaviour
         float low = Mathf.Min(fromOffset, toOffset);
         float high = Mathf.Max(fromOffset, toOffset);
 
-        Collider2D[] nearby = Physics2D.OverlapCircleAll(pivot, outer + 1.5f);
+        // 用同一個清單重複裝結果，不會每一幀產生垃圾
+        Physics2D.OverlapCircle(pivot, outer + 1.5f, EnemyFilter, nearby);
         foreach (Collider2D col in nearby)
         {
             if (col.isTrigger) continue;   // 只看敵人的身體
@@ -102,12 +102,21 @@ public class WeaponHitBox : MonoBehaviour
             float enemyOffset = Mathf.DeltaAngle(aimAngle, Mathf.Atan2(toEnemy.y, toEnemy.x) * Mathf.Rad2Deg);
             float halfWidth = distance > radius ? Mathf.Asin(radius / distance) * Mathf.Rad2Deg : 180f;
 
-            if (enemyOffset + halfWidth >= low && enemyOffset - halfWidth <= high)
+            // 迴旋斬會掃超過 180 度，所以多比對轉一圈之後的角度
+            for (int turn = -1; turn <= 1; turn++)
             {
-                Hit(enemy);
+                float o = enemyOffset + turn * 360f;
+                if (o + halfWidth >= low && o - halfWidth <= high)
+                {
+                    Hit(enemy);
+                    break;
+                }
             }
         }
     }
+
+    private readonly List<Collider2D> nearby = new List<Collider2D>();
+    private static readonly ContactFilter2D EnemyFilter = new ContactFilter2D { useTriggers = false };
 
     public void ResetHitEnemies()
     {

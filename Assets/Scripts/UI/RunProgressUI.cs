@@ -22,6 +22,7 @@ public class RunProgressUI : MonoBehaviour
     private WaveManager waves;
     private float nextSearchTime;
     private string shown;
+    private int lastState = -1;
 
     private void Update()
     {
@@ -33,6 +34,15 @@ public class RunProgressUI : MonoBehaviour
             if (game == null) game = FindFirstObjectByType<GameManager>();
             if (waves == null) waves = FindFirstObjectByType<WaveManager>();
         }
+
+        // 房間、波數沒變就不用重新組文字（不會每一幀產生垃圾）
+        int state = 0;
+        if (game != null && waves != null)
+        {
+            state = game.CurrentRoom * 1000 + waves.CurrentWave * 10 + (game.BossFightActive ? 2 : waves.spawning ? 1 : 0);
+        }
+        if (state == lastState) return;
+        lastState = state;
 
         string text = "";
         if (game != null && waves != null && game.CurrentRoom > 0)

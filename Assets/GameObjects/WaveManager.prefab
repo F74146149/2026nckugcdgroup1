@@ -53,3 +53,4 @@ MonoBehaviour:
   minEnemiesPerWave: 4
   maxEnemiesPerWave: 24
   safeRadius: 3
+  spawnPerFrame: 3
