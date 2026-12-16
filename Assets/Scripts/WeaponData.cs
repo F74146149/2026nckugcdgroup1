@@ -52,6 +52,12 @@ public class WeaponData : ScriptableObject
     [Tooltip("武器在畫面上的長度（Unity 單位）。圖片會縮放成這個長度，攻擊範圍就是圖片的形狀")]
     [Min(0.1f)] [SerializeField] private float weaponLength = 2f;
 
+    [Header("近戰打中敵人時（Swing / ChargeSwing 用）")]
+    [Tooltip("把敵人推開幾格。太遠的話連擊的下一刀會打不到")]
+    [Min(0f)] [SerializeField] private float pushDistance = 0.8f;
+    [Tooltip("敵人站不穩幾秒：這段時間不會動、不會攻擊（Boss 不受影響）")]
+    [Min(0f)] [SerializeField] private float staggerTime = 0.6f;
+
     [Header("Charge（ChargeSwing / ChargeShot 用）")]
     [Tooltip("按住幾秒蓄滿")]
     [Min(0.05f)] [SerializeField] private float chargeTime = 0.8f;
@@ -103,6 +109,8 @@ public class WeaponData : ScriptableObject
 
     public string WeaponName => weaponName;
     public float WeaponLength => weaponLength;
+    public float PushDistance => pushDistance;
+    public float StaggerTime => staggerTime;
     public Sprite WeaponSprite => weaponSprite;
     public float ComboInputWindow => comboInputWindow;
     public AttackData[] ComboAttacks => comboAttacks;

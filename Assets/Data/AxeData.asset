@@ -16,17 +16,19 @@ MonoBehaviour:
   weaponSprite: {fileID: -7469502220655313498, guid: 8ebbcb90eb270c64786727849441e82f, type: 3}
   attackType: 0
   comboAttacks:
-  - damage: 45
+  - damage: 60
     duration: 0.5
     startAngle: 90
     endAngle: -90
-  - damage: 45
+  - damage: 60
     duration: 0.5
     startAngle: -90
     endAngle: 90
   comboResetDuration: 0.5
   comboInputWindow: 0.15
-  weaponLength: 1.9
+  weaponLength: 2.3
+  pushDistance: 1.0
+  staggerTime: 0.9
   chargeTime: 0.8
   maxChargeMultiplier: 2.5
   minCharge: 0.25
@@ -44,5 +46,5 @@ MonoBehaviour:
   finisherAfter: 2
   finisherKeepTime: 3
   finisherDamageMultiplier: 1.5
-  staminaCost: 10
+  staminaCost: 8
   manaCost: 0

@@ -46,6 +46,8 @@ public class EnemyController : MonoBehaviour
     private Vector2 knockbackDirection;
     private float waitTimer;
     private float knockbackUntil;
+    private float staggerUntil;   // 被近戰打中後站不穩，到這個時間前不會動、不會攻擊
+    private float pushSpeed;
     private float nextAttackTime;
     private float alertUntil;
     private bool wasDetected;
@@ -91,11 +93,14 @@ public class EnemyController : MonoBehaviour
 
         if (Time.time < knockbackUntil)
         {
-            rb.linearVelocity = knockbackDirection * knockback;
+            rb.linearVelocity = knockbackDirection * pushSpeed;
             return;
         }
 
         rb.linearVelocity = Vector2.zero;
+
+        if (Time.time < staggerUntil)
+            return;
 
         bool hasPlayer = player != null && player.gameObject.activeInHierarchy;
         float distance = hasPlayer
@@ -220,7 +225,28 @@ public class EnemyController : MonoBehaviour
         knockbackDirection = player != null
             ? (rb.position - (Vector2)player.position).normalized
             : -lastMoveDirection;
+        pushSpeed = knockback;
         knockbackUntil = Time.time + knockbackDuration;
+        staggerUntil = Mathf.Max(staggerUntil, knockbackUntil);
+    }
+
+    /// <summary>正在被打退或站不穩：不會動、不會攻擊，碰到玩家也不會扣血</summary>
+    public bool IsStaggered => Time.time < staggerUntil;
+
+    /// <summary>
+    /// 近戰武器打中（組員 E）：只推開一點點（連擊的下一刀才打得到），但是會站不穩 staggerTime 秒。
+    /// Boss 不會站不穩，跟原本一樣只會被打退。
+    /// </summary>
+    public void Knockback(float distance, float staggerTime)
+    {
+        Knockback();
+        if (isDead || externalControl || GetComponent<BossHealthBar>() != null)
+            return;
+
+        const float pushTime = 0.12f;
+        pushSpeed = distance / pushTime;
+        knockbackUntil = Time.time + pushTime;
+        staggerUntil = Time.time + Mathf.Max(pushTime, staggerTime);
     }
 
     public void TakeDamage_E(float damage)

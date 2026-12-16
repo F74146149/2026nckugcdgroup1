@@ -37,6 +37,11 @@ E 的 `PlayerHealthDisplay` 會直接讀 `PlayerController` 現在的兩個欄�
 被打到之後有 **1 秒無敵時間**（`PlayerController.invincibleTime`），期間玩家會閃紅色，
 這樣被一群敵人同時碰到也不會一瞬間扣光。
 
+### 碰撞箱
+
+玩家 Prefab 的 Box Collider 2D 是 **0.6 格的圓角方形**（Size 0.1 + Edge Radius 0.25，兩邊各加 0.25），比一格小，才走得過一格寬的空隙。
+材質是 `PlayerNoFriction`（沒有摩擦力），貼著牆斜走才不會變慢。敵人的攻擊和子彈也是用這個碰撞箱判斷有沒有打到玩家。
+
 ### 移動速度：已經接好（integration）
 
 `PlayerController.CurrentSpeed` = `PlayerSpeed` × 移動速度被動加成 × 地形（站在水裡 × 0.5）。
@@ -70,7 +75,7 @@ HitEffects.EnemyHit(enemy.gameObject, damage, isCrit);              // 敵人瞬
 
 換武器時，`WeaponHitBox` 會自動：
 
-1. 把圖片縮放成 WeaponData 的 **Weapon Length**（Unity 單位；匕首 1.5、斧頭 1.9、劍 2.2）
+1. 把圖片縮放成 WeaponData 的 **Weapon Length**（Unity 單位；匕首 1.8、斧頭 2.3、劍 2.5、蓄力刀 2.9）
 2. 刀柄放在離玩家中心 0.35 的地方
 3. 攻擊範圍改成**圖片的形狀**（照圖片透明度描出來的外框）
 
@@ -101,10 +106,10 @@ WeaponData 多了 **Attack Type**，`SwordController` 依照它決定怎麼攻�
 
 | README | WeaponData | Attack Type | 操作 | 數值 |
 |---|---|---|---|---|
-| 刀 | `SwordData` | Swing | 點擊揮砍，3 段連擊 | 20 / 25 / 40 |
-| 重型刀 | `AxeData` | Swing | 點擊揮砍，慢但痛 | 45 |
-| 快速刀 | `DaggerData` | Swing | 點擊揮砍，0.1 秒一刀 | 10～15 |
-| 蓄力刀 | `ChargeBladeData` | ChargeSwing | **按住**蓄力（劍往後拉、發光），**放開**揮一刀 | 30，蓄滿 1 秒 ×3 = 90 |
+| 刀 | `SwordData` | Swing | 點擊揮砍，3 段連擊 | 28 / 32 / 45 |
+| 重型刀 | `AxeData` | Swing | 點擊揮砍，慢但痛 | 60 |
+| 快速刀 | `DaggerData` | Swing | 點擊揮砍，0.1 秒一刀 | 13～22 |
+| 蓄力刀 | `ChargeBladeData` | ChargeSwing | **按住**蓄力（劍往後拉、發光），**放開**揮一刀 | 45，蓄滿 0.65 秒 ×3 = 135 |
 | 弓 | `BowData` | ChargeShot | **按住**拉弓，**放開**射箭；蓄不到 30% 射不出去 | 20，蓄滿 0.8 秒 ×2.5 = 50 |
 | 弩 | `CrossbowData` | Shot | 點擊直接射，0.6 秒冷卻 | 30 |
 | 法器 | `MagicStaffData` | Cast | 點擊在**滑鼠位置**（最遠 7 格）放法陣，0.45 秒後爆炸 | 範圍 1.6 格、45 |
@@ -114,14 +119,29 @@ WeaponData 多了 **Attack Type**，`SwordController` 依照它決定怎麼攻�
 - 4 張圖片（`Assets/picture/chargeblade.png`、`bow.png`、`crossbow.png`、`staff.png`）是程式畫的像素圖，**可以直接換成美術畫的圖**（一樣橫的、握把在左邊、背景透明）。
 - 新增武器：Project 視窗右鍵 → Create → Weapon → Weapon Data，選 Attack Type、填數值（別忘了下面的體力、魔力）。
 
+### 近戰打中敵人：推開一點、站不穩
+
+近戰要冒險靠近，所以打中時有額外的好處（弓、弩、法杖沒有）：
+
+| 武器 | 推開（Push Distance） | 站不穩（Stagger Time） |
+|---|---|---|
+| 匕首 | 0.4 格 | 0.45 秒 |
+| 劍 | 0.7 格 | 0.6 秒 |
+| 斧頭 | 1 格 | 0.9 秒 |
+| 蓄力刀 | 1.4 格 | 1.2 秒 |
+
+- **站不穩**的敵人不會動、不會攻擊，碰到玩家也不會扣血（`EnemyController.IsStaggered`）。Boss 不受影響。
+- 推開的距離不要設太遠，不然連擊的下一刀會打不到（以前是 2.5 格，所以常常揮空）。
+- 揮刀掃到的**敵人子彈會被砍掉**（`EnemyProjectile.CutDown()`）。
+
 ### 體力和魔力（`PlayerResources`）
 
 每次攻擊會扣 WeaponData 的 **Stamina Cost** 或 **Mana Cost**，不夠就不能攻擊。左上角的藍條是魔力（MP）、綠條是體力（SP）。
 
 | 武器 | 一次扣 |
 |---|---|
-| 匕首 / 劍 / 斧頭 | 體力 3 / 5 / 10 |
-| 弩 / 弓 / 蓄力刀 | 體力 10 / 12 / 15 |
+| 匕首 / 劍 / 斧頭 / 蓄力刀 | 體力 2 / 4 / 8 / 10 |
+| 弩 / 弓 | 體力 10 / 12 |
 | 法杖 | **魔力 25** |
 | E 鍵的槍 | 不用 |
 

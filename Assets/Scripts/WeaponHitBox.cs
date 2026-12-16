@@ -48,7 +48,9 @@ public class WeaponHitBox : MonoBehaviour
 
         hitEnemies.Add(enemy);
 
-        enemy.Knockback();
+        WeaponData weapon = weaponController.CurrentWeapon;
+        if (weapon != null) enemy.Knockback(weapon.PushDistance, weapon.StaggerTime);
+        else enemy.Knockback();
 
         // 套用被動能力（攻擊力、爆擊）後的傷害（組員 E 的 DamageCalculator）
         float damage = DamageCalculator.Calculate(weaponController.CurrentDamage, out bool isCrit);
@@ -84,24 +86,40 @@ public class WeaponHitBox : MonoBehaviour
             // 太近（在刀柄裡面）或太遠（超過刀尖）就打不到
             if (distance + radius < inner || distance - radius > outer) continue;
 
-            // 敵人在瞄準方向的幾度，以及它本身佔幾度（越近佔越多）
-            float enemyOffset = Mathf.DeltaAngle(aimAngle, Mathf.Atan2(toEnemy.y, toEnemy.x) * Mathf.Rad2Deg);
-            float halfWidth = distance > radius ? Mathf.Asin(radius / distance) * Mathf.Rad2Deg : 180f;
+            if (InSweep(toEnemy, radius, aimAngle, low, high)) Hit(enemy);
+        }
 
-            // 迴旋斬會掃超過 180 度，所以多比對轉一圈之後的角度
-            for (int turn = -1; turn <= 1; turn++)
-            {
-                float o = enemyOffset + turn * 360f;
-                if (o + halfWidth >= low && o - halfWidth <= high)
-                {
-                    Hit(enemy);
-                    break;
-                }
-            }
+        // 順便砍掉飛過來的敵人子彈
+        Physics2D.OverlapCircle(pivot, outer + 0.5f, BulletFilter, nearby);
+        foreach (Collider2D col in nearby)
+        {
+            EnemyProjectile bullet = col.GetComponentInParent<EnemyProjectile>();
+            if (bullet == null) continue;
+            Vector2 toBullet = (Vector2)col.bounds.center - pivot;
+            float radius = Mathf.Max(col.bounds.extents.x, col.bounds.extents.y);
+            if (InSweep(toBullet, radius, aimAngle, low, high)) bullet.CutDown();
         }
     }
 
+    // 這個東西在不在劍掃過的扇形裡（low～high 是相對瞄準方向的角度）
+    private static bool InSweep(Vector2 toTarget, float radius, float aimAngle, float low, float high)
+    {
+        // 在瞄準方向的幾度，以及它本身佔幾度（越近佔越多）
+        float distance = toTarget.magnitude;
+        float offset = Mathf.DeltaAngle(aimAngle, Mathf.Atan2(toTarget.y, toTarget.x) * Mathf.Rad2Deg);
+        float halfWidth = distance > radius ? Mathf.Asin(radius / distance) * Mathf.Rad2Deg : 180f;
+
+        // 迴旋斬會掃超過 180 度，所以多比對轉一圈之後的角度
+        for (int turn = -1; turn <= 1; turn++)
+        {
+            float o = offset + turn * 360f;
+            if (o + halfWidth >= low && o - halfWidth <= high) return true;
+        }
+        return false;
+    }
+
     private readonly List<Collider2D> nearby = new List<Collider2D>();
+    private static readonly ContactFilter2D BulletFilter = new ContactFilter2D { useTriggers = true };
     private static readonly ContactFilter2D EnemyFilter = new ContactFilter2D { useTriggers = false };
 
     public void ResetHitEnemies()

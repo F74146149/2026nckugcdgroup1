@@ -7,6 +7,7 @@ public class EnemyContactDamage : MonoBehaviour
     [SerializeField] private float cooldown = 1f;
 
     private float nextHitTime;
+    private EnemyController owner;
 
     public int Damage => damage;
 
@@ -27,6 +28,11 @@ public class EnemyContactDamage : MonoBehaviour
 
         PlayerController player = other.GetComponent<PlayerController>();
         if (player == null)
+            return;
+
+        // 剛被近戰打中、站不穩的敵人不會傷到玩家
+        if (owner == null) owner = GetComponentInParent<EnemyController>();
+        if (owner != null && owner.IsStaggered)
             return;
 
         nextHitTime = Time.time + cooldown;
