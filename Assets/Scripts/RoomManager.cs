@@ -12,7 +12,7 @@ public class RoomManager : MonoBehaviour
     [SerializeField] GameObject water;
 
     [Header("效能")]
-    [Tooltip("地板合併成一大塊：現在的地板是純色，看起來一樣，但少生成約 2000 個物件，換房間比較不會卡。\n之後地板換成有花紋的圖，把這個關掉就會恢復一格一格鋪")]
+    [Tooltip("地板合併成一大塊：少生成約 2000 個物件，換房間比較不會卡。\n地板圖會自動重複鋪滿（圖的 Mesh Type 要設成 Full Rect）")]
     [SerializeField] private bool mergeFloor = true;
 
     public int map_height;
@@ -75,6 +75,16 @@ public class RoomManager : MonoBehaviour
     {
         GameObject big = Instantiate(floor, new Vector3(0f, 0f, 10.5f), Quaternion.identity, transform);
         big.name = "Floor (merged)";
+        SpriteRenderer sr = big.GetComponent<SpriteRenderer>();
+        if (sr != null)
+        {
+            // 圖片重複鋪滿整個房間（不是把一張圖拉大）
+            sr.drawMode = SpriteDrawMode.Tiled;
+            sr.tileMode = SpriteTileMode.Continuous;
+            big.transform.localScale = Vector3.one;   // 換成 Tiled 時 Unity 會把物件放大成圖片的大小，改回來
+            sr.size = new Vector2(map_width - 2, map_height - 2);
+            return;
+        }
         Vector3 s = big.transform.localScale;
         big.transform.localScale = new Vector3(s.x * (map_width - 2), s.y * (map_height - 2), s.z);
     }

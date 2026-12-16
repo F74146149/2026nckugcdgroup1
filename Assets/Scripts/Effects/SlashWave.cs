@@ -38,6 +38,7 @@ public class SlashWave : MonoBehaviour
         wave.damage = damage;
         wave.color = color;
         wave.Build();
+        Sfx.Play("wave");
         return wave;
     }
 

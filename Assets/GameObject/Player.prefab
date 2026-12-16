@@ -78,6 +78,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WeaponController
   weaponData: {fileID: 11400000, guid: a5fb9dc472f6bb847b42cce42b900740, type: 2}
   angle: 0
+  restAngle: 80
+  windupRatio: 0.3
+  recoveryRatio: 0.25
+  windupPullBack: 20
+  followThrough: 10
+  returnSharpness: 12
+  attackSpeedMultiplier: 1
+  projectilePrefab: {fileID: 0}
+  chargeColor: {r: 1, g: 0.7, b: 0.25, a: 1}
+  chargePullBack: 45
 --- !u!1 &1759429971379400593
 GameObject:
   m_ObjectHideFlags: 0
@@ -320,6 +330,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5919b5fab340bff4c94ae67c5d63190e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WeaponHitBox
+  fitToSprite: 1
+  gripDistance: 0.35
+  defaultLength: 2
 --- !u!61 &5096485001222116218
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -381,6 +394,7 @@ GameObject:
   - component: {fileID: 189457868115672200}
   - component: {fileID: 3729181531292441507}
   - component: {fileID: 3548401394743170391}
+  - component: {fileID: 8091994943664435935}
   m_Layer: 6
   m_Name: Player
   m_TagString: Player
@@ -456,8 +470,8 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 1
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
-  m_Color: {r: 0, g: 0.08078003, b: 1, a: 1}
+  m_Sprite: {fileID: 21300000, guid: e088347276624730acc40a44c6bf78b2, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -481,6 +495,7 @@ MonoBehaviour:
   PlayerSpeed: 5
   maxHealth: 100
   PlayercurrentHealth: 100
+  invincibleTime: 1
 --- !u!61 &3418094090596962754
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -519,7 +534,7 @@ BoxCollider2D:
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
-    oldSize: {x: 1, y: 1}
+    oldSize: {x: 1.2, y: 1.2}
     newSize: {x: 1, y: 1}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
@@ -584,6 +599,26 @@ MonoBehaviour:
   startingWeaponData: {fileID: 11400000, guid: 4824085779c3eec4ab06061eff5b25e4, type: 2}
   swordController: {fileID: 4075451540815441815}
   weaponRenderer: {fileID: 8851116306337581596}
+--- !u!114 &8091994943664435935
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3591157076530202337}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9dbe37ae9b3a4395bd101357eaf58dae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpriteWalk
+  idle: {fileID: 21300000, guid: e088347276624730acc40a44c6bf78b2, type: 3}
+  walk:
+  - {fileID: 21300000, guid: 37271bcbd051441c9017174c5370fe87, type: 3}
+  - {fileID: 21300000, guid: e088347276624730acc40a44c6bf78b2, type: 3}
+  - {fileID: 21300000, guid: 310127f98f5640e7b0d5cdb7335531e8, type: 3}
+  - {fileID: 21300000, guid: e088347276624730acc40a44c6bf78b2, type: 3}
+  framesPerSecond: 10
+  faceAim: 1
 --- !u!1 &5062467014038047200
 GameObject:
   m_ObjectHideFlags: 0

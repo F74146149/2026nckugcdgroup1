@@ -1,0 +1,115 @@
+using System;
+using UnityEngine;
+
+/// <summary>
+/// 玩家的魔力和體力（組員 E）。攻擊會消耗，不夠就不能攻擊：
+///   法杖消耗「魔力」：回復很慢，要省著用
+///   其他武器消耗「體力」：停手一下下就開始快速回復
+///
+/// 每把武器消耗多少 → WeaponData 的 Mana Cost / Stamina Cost
+/// 上限、回復速度   → PlayerStats 的「魔力 / 體力」（被動能力也可以加成）
+///
+/// SwordController 會自動加到玩家身上，不用自己掛。
+/// </summary>
+public class PlayerResources : MonoBehaviour
+{
+    public static PlayerResources Instance { get; private set; }
+
+    [Tooltip("攻擊後要停手幾秒，體力才開始回復")]
+    [Min(0f)] [SerializeField] private float staminaRegenDelay = 0.5f;
+
+    public float Mana { get; private set; }
+    public float Stamina { get; private set; }
+
+    public float MaxMana => Stat(StatType.MaxMana, 100f);
+    public float ManaRegen => Stat(StatType.ManaRegen, 8f);
+    public float MaxStamina => Stat(StatType.MaxStamina, 100f);
+    public float StaminaRegen => Stat(StatType.StaminaRegen, 40f);
+
+    /// <summary>想攻擊但不夠時觸發（true = 魔力不夠，false = 體力不夠）</summary>
+    public event Action<bool> OnNotEnough;
+
+    private float staminaRegenAt;
+    private float nextWarnTime;
+    private GameManager game;
+
+    private static float Stat(StatType stat, float fallback)
+    {
+        return PlayerStats.Instance != null ? PlayerStats.Instance.Get(stat) : fallback;
+    }
+
+    private void Awake()
+    {
+        Instance = this;
+        Refill();
+    }
+
+    private void Start()
+    {
+        Refill();
+        game = FindFirstObjectByType<GameManager>();
+        if (game != null) game.OnRoomStarted += HandleRoomStarted;
+    }
+
+    private void OnDestroy()
+    {
+        if (game != null) game.OnRoomStarted -= HandleRoomStarted;
+        if (Instance == this) Instance = null;
+    }
+
+    // 進新房間：全部補滿
+    private void HandleRoomStarted(int room, int total)
+    {
+        Refill();
+    }
+
+    /// <summary>魔力、體力補滿</summary>
+    public void Refill()
+    {
+        Mana = MaxMana;
+        Stamina = MaxStamina;
+    }
+
+    private void Update()
+    {
+        Mana = Mathf.Min(MaxMana, Mana + ManaRegen * Time.deltaTime);
+        if (Time.time >= staminaRegenAt) Stamina = Mathf.Min(MaxStamina, Stamina + StaminaRegen * Time.deltaTime);
+    }
+
+    /// <summary>夠不夠用這把武器攻擊一次。warn = 不夠時提醒玩家（音效、閃紅、文字）</summary>
+    public bool CanUse(WeaponData weapon, bool warn = true)
+    {
+        if (weapon == null) return true;
+        bool manaOk = Mana >= weapon.ManaCost;
+        bool staminaOk = Stamina >= weapon.StaminaCost;
+        if (manaOk && staminaOk) return true;
+
+        if (warn && Time.time >= nextWarnTime)
+        {
+            nextWarnTime = Time.time + 0.4f;
+            Sfx.Play("empty");
+            FloatingText.Spawn(transform.position + Vector3.up * 1.2f, manaOk ? "Out of stamina" : "Out of mana",
+                               manaOk ? ResourceBarsUI.StaminaColor : ResourceBarsUI.ManaColor);
+            OnNotEnough?.Invoke(!manaOk);
+        }
+        return false;
+    }
+
+    /// <summary>攻擊一次：扣掉這把武器要用的量</summary>
+    public void Spend(WeaponData weapon)
+    {
+        if (weapon == null) return;
+        Mana = Mathf.Max(0f, Mana - weapon.ManaCost);
+        if (weapon.StaminaCost > 0f)
+        {
+            Stamina = Mathf.Max(0f, Stamina - weapon.StaminaCost);
+            staminaRegenAt = Time.time + staminaRegenDelay;
+        }
+    }
+
+    /// <summary>正在蓄力（拉弓、舉刀）：體力先不回復</summary>
+    public void HoldStamina()
+    {
+        staminaRegenAt = Mathf.Max(staminaRegenAt, Time.time + staminaRegenDelay);
+    }
+}

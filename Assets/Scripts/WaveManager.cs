@@ -52,6 +52,9 @@ public class WaveManager : MonoBehaviour
     /// <summary>這間房間的難度（GameManager 給的）</summary>
     public RoomDifficulty Difficulty => difficulty;
 
+    /// <summary>小怪的 Prefab（召喚型 Boss 用）</summary>
+    public GameObject[] EnemyPrefabs => enemyPrefabs;
+
     private RoomDifficulty difficulty = RoomDifficulty.Normal;
 
     /// <summary>新的一波開始（第幾波, 總共幾波）</summary>

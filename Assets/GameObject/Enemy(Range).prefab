@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 600365848970909418}
   - component: {fileID: 1925974204611705933}
   - component: {fileID: 1685901356130929369}
+  - component: {fileID: 7761711348808986403}
   m_Layer: 7
   m_Name: Enemy(Range)
   m_TagString: Untagged
@@ -85,8 +86,8 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 1
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
-  m_Color: {r: 1, g: 0, b: 0, a: 1}
+  m_Sprite: {fileID: 21300000, guid: 94e32d9fab654726a4bacd8dcd4a6450, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -113,6 +114,7 @@ MonoBehaviour:
   wanderRadius: 2
   wanderSpeed: 1
   waitTime: 2
+  goldDrop: 5
   contactDamage: 1
   attackRange: 4
   windupTime: 0.4
@@ -166,7 +168,7 @@ BoxCollider2D:
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
-    oldSize: {x: 1, y: 1}
+    oldSize: {x: 1.2, y: 1.2}
     newSize: {x: 1, y: 1}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
@@ -201,6 +203,26 @@ Rigidbody2D:
   m_SleepingMode: 1
   m_CollisionDetection: 0
   m_Constraints: 4
+--- !u!114 &7761711348808986403
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 945129303655287373}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9dbe37ae9b3a4395bd101357eaf58dae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpriteWalk
+  idle: {fileID: 21300000, guid: 94e32d9fab654726a4bacd8dcd4a6450, type: 3}
+  walk:
+  - {fileID: 21300000, guid: 1464f95f30f14966a95828f6ad4c39c2, type: 3}
+  - {fileID: 21300000, guid: 94e32d9fab654726a4bacd8dcd4a6450, type: 3}
+  - {fileID: 21300000, guid: 9bb3c1907aae4eb6b1b757064f88a5c3, type: 3}
+  - {fileID: 21300000, guid: 94e32d9fab654726a4bacd8dcd4a6450, type: 3}
+  framesPerSecond: 8
+  faceAim: 0
 --- !u!1 &2928276035109791478
 GameObject:
   m_ObjectHideFlags: 0

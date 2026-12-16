@@ -10,6 +10,8 @@ using UnityEngine;
 ///
 /// Combo（WeaponData 的 Finisher）：連續攻擊 Finisher After 下之後，下一次攻擊變成特殊攻擊，
 /// 例如劍的劍氣、弓的貫穿強化箭。集滿時玩家頭上的小方塊和武器會發金光。
+///
+/// 消耗：每次攻擊會用掉體力或魔力（WeaponData 的 Stamina Cost / Mana Cost），不夠就不能攻擊。
 /// </summary>
 public class SwordController : MonoBehaviour
 {
@@ -86,6 +88,9 @@ public class SwordController : MonoBehaviour
     public bool IsCharging => charging;
     /// <summary>蓄力了幾成（0～1）</summary>
     public float Charge01 => weaponData != null ? Mathf.Clamp01(chargeTimer / weaponData.ChargeTime) : 0f;
+    /// <summary>實際的攻擊速度倍率（含被動能力）</summary>
+    public float AttackSpeed => Mathf.Max(0.1f, attackSpeedMultiplier * (PlayerStats.Instance != null ? PlayerStats.Instance.AttackSpeed : 1f));
+    private static float ChargeSpeed => PlayerStats.Instance != null ? Mathf.Max(0.1f, PlayerStats.Instance.ChargeSpeed) : 1f;
     /// <summary>射出幾發了（測試用）</summary>
     public int ShotsFired { get; private set; }
     public ProjectileController LastProjectile { get; private set; }
@@ -104,7 +109,10 @@ public class SwordController : MonoBehaviour
     /// <summary>已經連續攻擊幾下（集滿後下一次是特殊攻擊）</summary>
     public int ComboCount => comboCount;
     /// <summary>下一次攻擊是特殊攻擊</summary>
-    public bool FinisherReady => weaponData != null && weaponData.Finisher != WeaponFinisher.None && comboCount >= weaponData.FinisherAfter;
+    public bool FinisherReady => weaponData != null && weaponData.Finisher != WeaponFinisher.None && comboCount >= FinisherNeeds;
+    /// <summary>要先打幾下（被動能力可以減少，最少 1 下）</summary>
+    public int FinisherNeeds => weaponData == null ? 1 :
+        Mathf.Max(1, weaponData.FinisherAfter - (PlayerStats.Instance != null ? PlayerStats.Instance.ComboCut : 0));
     /// <summary>上一次放出的特殊攻擊</summary>
     public WeaponFinisher LastFinisher { get; private set; }
     /// <summary>特殊攻擊放了幾次</summary>
@@ -124,6 +132,9 @@ public class SwordController : MonoBehaviour
     private float spinBack;
     private ComboPips pips;
     private HitFlash playerFlash;
+    private PlayerResources resources;   // 魔力、體力
+    private bool chargeFromMouse;        // 這次蓄力是按滑鼠開始的
+    private bool wasReady;
 
     private bool charging;
     private float chargeTimer;
@@ -150,7 +161,10 @@ public class SwordController : MonoBehaviour
         restOffset = DefaultRestOffset();
         currentOffset = restOffset;
         if (weaponSprite != null) weaponBaseColor = weaponSprite.color;
-        pips = ComboPips.Create(skillController != null ? skillController.transform : transform);
+        Transform body = skillController != null ? skillController.transform : transform;
+        pips = ComboPips.Create(body);
+        resources = body.GetComponent<PlayerResources>();
+        if (resources == null) resources = body.gameObject.AddComponent<PlayerResources>();
     }
 
     // 集滿時武器發金光；太久沒攻擊就重新算；更新頭上的小方塊
@@ -163,7 +177,9 @@ public class SwordController : MonoBehaviour
         }
 
         bool hasFinisher = weaponData != null && weaponData.Finisher != WeaponFinisher.None;
-        if (pips != null) pips.Set(comboCount, hasFinisher ? weaponData.FinisherAfter : 0, FinisherReady);
+        if (pips != null) pips.Set(comboCount, hasFinisher ? FinisherNeeds : 0, FinisherReady);
+        if (FinisherReady && !wasReady) Sfx.Play("ready", 0.7f);
+        wasReady = FinisherReady;
 
         if (weaponSprite == null || charging) return;
         if (playerFlash == null && skillController != null) playerFlash = skillController.GetComponent<HitFlash>();
@@ -182,7 +198,7 @@ public class SwordController : MonoBehaviour
             comboCount = 0;
             FinishersUsed++;
             LastFinisher = weaponData.Finisher;
-            Debug.Log("Finisher: " + LastFinisher);
+            GameFeel.Shake(0.14f, 0.2f);
             return LastFinisher;
         }
         if (weaponData != null && weaponData.Finisher != WeaponFinisher.None) comboCount++;
@@ -197,6 +213,8 @@ public class SwordController : MonoBehaviour
 
     void Update()
     {
+        if (Time.timeScale <= 0f) return;   // 暫停、商店開著時不轉武器，點按鈕也不會變成攻擊
+
         if (mainCamera != null)
         {
             Vector3 mousePosition = Input.mousePosition;
@@ -213,8 +231,13 @@ public class SwordController : MonoBehaviour
             }
         }
 
-        if (Input.GetMouseButtonDown(0)) PressAttack();
-        if (Input.GetMouseButtonUp(0)) ReleaseAttack();
+        if (Input.GetMouseButtonDown(0))
+        {
+            PressAttack();
+            chargeFromMouse = charging;
+        }
+        // 蓄力到一半按了暫停、在暫停中放開滑鼠，回來時也要算放開
+        if (Input.GetMouseButtonUp(0) || (charging && chargeFromMouse && !Input.GetMouseButton(0))) ReleaseAttack();
         UpdateCombo();
 
         if (isAttacking)
@@ -238,7 +261,6 @@ public class SwordController : MonoBehaviour
             {
                 comboStep = 0;
                 restOffset = DefaultRestOffset(); // 停手了，劍回到原本那一邊
-                Debug.Log("combo reset!");
             }
         }
 
@@ -261,16 +283,22 @@ public class SwordController : MonoBehaviour
                 break;
 
             case WeaponAttackType.ChargeSwing:
-                if (!isAttacking && !charging) BeginCharge();
+                if (!isAttacking && !charging && HasEnough()) BeginCharge();
                 break;
 
             case WeaponAttackType.ChargeShot:
-                if (!charging && Time.time >= nextFireTime) BeginCharge();
+                if (!charging && Time.time >= nextFireTime && HasEnough())
+                {
+                    BeginCharge();
+                    Sfx.Play("bow_draw", 0.6f);
+                }
                 break;
 
             case WeaponAttackType.Shot:
-                if (Time.time >= nextFireTime)
+                if (Time.time >= nextFireTime && HasEnough())
                 {
+                    SpendCost();
+                    Sfx.Play("crossbow");
                     if (RegisterAttack() == WeaponFinisher.ScatterShot)
                     {
                         // 散射：扇形 5 支
@@ -281,20 +309,22 @@ public class SwordController : MonoBehaviour
                     {
                         FireProjectile(weaponData.ProjectileDamage, weaponData.ProjectileSpeed);
                     }
-                    nextFireTime = Time.time + weaponData.FireCooldown;
+                    nextFireTime = Time.time + weaponData.FireCooldown / AttackSpeed;
                 }
                 break;
 
             case WeaponAttackType.Cast:
-                if (Time.time >= nextFireTime)
+                if (Time.time >= nextFireTime && HasEnough())
                 {
+                    SpendCost();
+                    Sfx.Play("cast");
                     Vector2 target = GetCastTarget();
                     if (RegisterAttack() == WeaponFinisher.ChainCircles)
                         CastChainCircles(target);
                     else
                         LastCast = MagicCircle.Spawn(target, weaponData.CastRadius, weaponData.CastDelay,
                                                      weaponData.CastDamage, weaponData.CastColor);
-                    nextFireTime = Time.time + weaponData.CastCooldown;
+                    nextFireTime = Time.time + weaponData.CastCooldown / AttackSpeed;
                 }
                 break;
         }
@@ -322,11 +352,13 @@ public class SwordController : MonoBehaviour
             float power = weaponData.MinCharge >= 1f ? 1f : (charge - weaponData.MinCharge) / (1f - weaponData.MinCharge);
             float damage = weaponData.ProjectileDamage * Mathf.Lerp(1f, weaponData.MaxChargeMultiplier, power);
             float speed = weaponData.ProjectileSpeed * Mathf.Lerp(0.6f, 1.2f, power);
+            SpendCost();
+            Sfx.Play("bow_shoot");
             if (RegisterAttack() == WeaponFinisher.PowerArrow)
                 FireProjectile(damage * weaponData.FinisherDamageMultiplier, speed * 1.2f, 0f, 2.2f, true, ReadyGlow);   // 大箭、貫穿
             else
                 FireProjectile(damage, speed);
-            nextFireTime = Time.time + weaponData.FireCooldown;
+            nextFireTime = Time.time + weaponData.FireCooldown / AttackSpeed;
         }
     }
 
@@ -337,6 +369,7 @@ public class SwordController : MonoBehaviour
 
         if (!isAttacking)
         {
+            if (!HasEnough()) return;
             comboStep = comboStep == 0 ? 1 : comboStep + 1;
             StartAttack(false);
         }
@@ -344,9 +377,20 @@ public class SwordController : MonoBehaviour
                  attackTimer >= currentAttackDuration - weaponData.ComboInputWindow)
         {
             comboQueued = true;
-
-            Debug.Log("Next Attack Queued!");
         }
+    }
+
+    // ===== 魔力、體力 =====
+
+    // 夠不夠再攻擊一次（不夠時會提醒玩家）
+    private bool HasEnough()
+    {
+        return resources == null || resources.CanUse(weaponData);
+    }
+
+    private void SpendCost()
+    {
+        if (resources != null) resources.Spend(weaponData);
     }
 
     // ===== 蓄力 =====
@@ -360,7 +404,8 @@ public class SwordController : MonoBehaviour
 
     private void UpdateCharge()
     {
-        chargeTimer += Time.deltaTime;
+        chargeTimer += Time.deltaTime * ChargeSpeed;
+        if (resources != null) resources.HoldStamina();
         float c = Charge01;
 
         // 蓄力刀：劍越拉越後面；弓：指向滑鼠。蓄滿之後會微微抖動
@@ -469,6 +514,7 @@ public class SwordController : MonoBehaviour
         {
             attackFinisherFired = true;
             FireMeleeFinisher();
+            Sfx.Play(currentAttackDuration <= 0.16f ? "swing_light" : currentAttackDuration >= 0.32f ? "swing_heavy" : "swing");
         }
 
         if (t < windup)
@@ -513,21 +559,18 @@ public class SwordController : MonoBehaviour
                 comboQueued = false;
                 // 整套連擊打完，過一下子劍回到原本那一邊
                 comboResetTimer = weaponData.ComboResetDuration;
-
-                Debug.Log("Combo finished!");
             }
-            else if (comboQueued)
+            else if (comboQueued && HasEnough())
             {
                 comboStep++;
 
                 comboQueued = false;
 
-                Debug.Log("Combo Step: " + comboStep);
-
                 StartAttack(false);
             }
             else
             {
+                comboQueued = false;
                 comboResetTimer = weaponData.ComboResetDuration;
             }
         }
@@ -573,6 +616,7 @@ public class SwordController : MonoBehaviour
             return;
         }
 
+        SpendCost();
         isAttacking = true;
         attackTimer = 0f;
         startAngle = angle;   // 這一刀的方向在開始時就決定
@@ -582,7 +626,7 @@ public class SwordController : MonoBehaviour
         if (weaponHitBox != null) weaponHitBox.ResetHitEnemies();
 
         currentAttack = weaponData.ComboAttacks[comboStep - 1];
-        currentAttackDuration = Mathf.Max(0.01f, currentAttack.duration / attackSpeedMultiplier);
+        currentAttackDuration = Mathf.Max(0.01f, currentAttack.duration / AttackSpeed);
         CurrentDamage = currentAttack.damage * chargeDamageMultiplier;
         chargeDamageMultiplier = 1f;
         attackFinisher = RegisterAttack();
@@ -637,8 +681,6 @@ public class SwordController : MonoBehaviour
         comboCount = 0;          // 換武器 combo 重新算
         spinning = false;
         restOffset = DefaultRestOffset();
-
-        Debug.Log("目前裝備武器：" + weaponData.WeaponName);
     }
 
     // 平常劍放的那一邊：第一刀從哪一邊開始揮，就放在哪一邊；遠程武器直接指向滑鼠

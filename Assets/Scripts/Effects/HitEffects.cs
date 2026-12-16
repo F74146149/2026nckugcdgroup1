@@ -22,6 +22,28 @@ public static class HitEffects
 
         HitFlash.FlashWhite(enemy, EnemyWhiteTime);
         DamagePopup.Spawn(enemy.transform.position + Vector3.up * 0.6f, damage, isCrit);
+
+        Sfx.Play(isCrit ? "crit" : "hit", 0.8f);
+        if (isCrit)
+        {
+            // 爆擊：停頓一瞬間、鏡頭震一下
+            GameFeel.HitStop(0.05f);
+            GameFeel.Shake(0.1f, 0.15f);
+        }
+    }
+
+    /// <summary>敵人死掉：噴碎片、音效；Boss 死掉會震比較大</summary>
+    public static void EnemyDied(GameObject enemy)
+    {
+        if (enemy == null) return;
+        bool isBoss = enemy.GetComponent<BossHealthBar>() != null;
+        DeathBurst.Spawn(enemy.transform.position, isBoss ? new Color(1f, 0.75f, 0.3f) : new Color(0.85f, 0.75f, 0.55f), isBoss ? 60 : 12, isBoss ? 2f : 1f);
+        Sfx.Play(isBoss ? "boss_die" : "enemy_die", isBoss ? 1f : 0.7f);
+        if (isBoss)
+        {
+            GameFeel.HitStop(0.15f);
+            GameFeel.Shake(0.4f, 0.6f);
+        }
     }
 
     public static void PlayerHit(GameObject player)
@@ -30,5 +52,8 @@ public static class HitEffects
 
         // 0.08 秒一亮一暗，閃 6 下 ≈ 0.9 秒，跟玩家 1 秒的無敵時間差不多
         HitFlash.Flash(player, PlayerFlashColor, 0.08f, 6);
+        Sfx.Play("player_hurt");
+        GameFeel.HitStop(0.07f);
+        GameFeel.Shake(0.22f, 0.25f);
     }
 }

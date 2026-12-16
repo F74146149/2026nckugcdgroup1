@@ -65,6 +65,7 @@ public class StatsPanelUI : MonoBehaviour
         var sb = new StringBuilder();
         sb.Append("Max HP      ").Append(stats.MaxHealth).Append('\n');
         sb.Append("Attack      ").Append((stats.AttackMultiplier * 100f).ToString("0")).Append("%\n");
+        sb.Append("Atk Speed   ").Append((stats.AttackSpeed * 100f).ToString("0")).Append("%\n");
         sb.Append("Move Speed  ").Append(stats.MoveSpeed.ToString("0.0")).Append('\n');
         sb.Append("Crit        ").Append((stats.CritChance * 100f).ToString("0")).Append("%\n");
         sb.Append("Luck        ").Append(stats.Luck.ToString("0.#")).Append('\n');

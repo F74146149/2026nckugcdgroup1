@@ -85,6 +85,7 @@ public class GameResultUI : MonoBehaviour
     private void Show(string title, Color color)
     {
         IsShowing = true;
+        Sfx.Play(title == victoryTitle ? "room_clear" : "game_over");
 
         if (titleText != null)
         {

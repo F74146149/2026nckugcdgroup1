@@ -117,6 +117,8 @@ public class MagicCircle : MonoBehaviour
 
     private void Explode()
     {
+        Sfx.Play(shockwave ? "slam" : "explode", 0.9f);
+        if (shockwave) GameFeel.Shake(0.18f, 0.25f);
         HasExploded = true;
         SetCircle(inner, radius);
         outer.startWidth = outer.endWidth = 0.18f;
@@ -130,7 +132,7 @@ public class MagicCircle : MonoBehaviour
             if (enemy == null || !hit.Add(enemy)) continue;
 
             float dealt = DamageCalculator.Calculate(damage, out bool isCrit);
-            if (shockwave) enemy.Knockback();
+            if (shockwave) enemy.Knockback();   // 震退
             enemy.TakeDamage_E(dealt);
             HitEffects.EnemyHit(enemy.gameObject, dealt, isCrit);
         }

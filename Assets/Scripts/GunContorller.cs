@@ -39,7 +39,7 @@ public class GunContorller : MonoBehaviour
 
         transform.rotation = Quaternion.Euler(0f, 0f, angle);
 
-        if(Input.GetMouseButtonDown(0) && skillController.IsGunMode)
+        if(Time.timeScale > 0f && Input.GetMouseButtonDown(0) && skillController.IsGunMode)
         {
             Shoot();
             skillController.ReturnToSword();
@@ -57,6 +57,7 @@ public class GunContorller : MonoBehaviour
         ProjectileController projectilContoller = newProjectile.GetComponent<ProjectileController>();
 
         projectilContoller.Launch(firePoint.right, ProjectileSpeed);
+        Sfx.Play("gun");
     }
 
 }

@@ -34,6 +34,18 @@ public class PlayerStats : MonoBehaviour
     [Tooltip("1 = 正常金幣")]
     [SerializeField] private float baseLoot = 1f;
 
+    [Header("魔力 / 體力")]
+    [SerializeField] private float baseMaxMana = 100f;
+    [Tooltip("每秒回復多少魔力（慢）")]
+    [SerializeField] private float baseManaRegen = 8f;
+    [SerializeField] private float baseMaxStamina = 100f;
+    [Tooltip("每秒回復多少體力（快，停手 0.5 秒後開始）")]
+    [SerializeField] private float baseStaminaRegen = 40f;
+
+    [Header("攻擊速度、蓄力速度（1 = 正常）")]
+    [SerializeField] private float baseAttackSpeed = 1f;
+    [SerializeField] private float baseChargeSpeed = 1f;
+
     [Header("爆擊")]
     [Tooltip("爆擊時傷害乘以多少")]
     [SerializeField] private float critDamageMultiplier = 2f;
@@ -65,6 +77,9 @@ public class PlayerStats : MonoBehaviour
     public float Luck => Get(StatType.Luck);
     public float LootMultiplier => Get(StatType.Loot);
     public float CritDamageMultiplier => critDamageMultiplier;
+    public float AttackSpeed => Get(StatType.AttackSpeed);
+    public float ChargeSpeed => Get(StatType.ChargeSpeed);
+    public int ComboCut => Mathf.RoundToInt(Get(StatType.ComboCut));
 
     private void Awake()
     {
@@ -105,6 +120,12 @@ public class PlayerStats : MonoBehaviour
             case StatType.CritChance: return baseCritChance;
             case StatType.Luck: return baseLuck;
             case StatType.Loot: return baseLoot;
+            case StatType.MaxMana: return baseMaxMana;
+            case StatType.ManaRegen: return baseManaRegen;
+            case StatType.MaxStamina: return baseMaxStamina;
+            case StatType.StaminaRegen: return baseStaminaRegen;
+            case StatType.AttackSpeed: return baseAttackSpeed;
+            case StatType.ChargeSpeed: return baseChargeSpeed;
             default: return 0f;
         }
     }

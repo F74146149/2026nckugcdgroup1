@@ -87,6 +87,15 @@ public class WeaponData : ScriptableObject
     [Tooltip("特殊攻擊的傷害是原本的幾倍")]
     [Min(0f)] [SerializeField] private float finisherDamageMultiplier = 1.5f;
 
+    [Header("消耗（不夠就不能攻擊）")]
+    [Tooltip("每次攻擊消耗多少體力（近戰、弓、弩用）")]
+    [Min(0f)] [SerializeField] private float staminaCost = 5f;
+    [Tooltip("每次攻擊消耗多少魔力（法器用）")]
+    [Min(0f)] [SerializeField] private float manaCost = 0f;
+
+    public float StaminaCost => staminaCost;
+    public float ManaCost => manaCost;
+
     public WeaponFinisher Finisher => finisher;
     public int FinisherAfter => finisherAfter;
     public float FinisherKeepTime => finisherKeepTime;

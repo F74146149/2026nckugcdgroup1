@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class GroundWeapon : MonoBehaviour
@@ -12,6 +13,25 @@ public class GroundWeapon : MonoBehaviour
     private float pickupRadius = -1f;   // Prefab 上原本設定的撿取半徑
 
     public WeaponData WeaponData => weaponData;
+
+    /// <summary>地上現在所有的武器（撿武器、顯示名字時用，不用每次在場景裡找）</summary>
+    public static readonly List<GroundWeapon> All = new List<GroundWeapon>();
+
+    private void OnEnable()
+    {
+        All.Add(this);
+    }
+
+    private void OnDisable()
+    {
+        All.Remove(this);
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        All.Clear();
+    }
 
     void Awake()
     {

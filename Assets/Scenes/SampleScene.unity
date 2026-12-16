@@ -1023,12 +1023,16 @@ PrefabInstance:
       value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 712427349898531445, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 21300000, guid: 3be6624168134f6ca803ceeb5bb29479, type: 3}
+    - target: {fileID: 712427349898531445, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
       propertyPath: m_Color.b
-      value: 0.015686275
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 712427349898531445, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
       propertyPath: m_Color.g
-      value: 0.92156863
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 945129303655287373, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
       propertyPath: m_Name
@@ -1038,6 +1042,30 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2243310912490225117, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
+      propertyPath: idle
+      value: 
+      objectReference: {fileID: 21300000, guid: 3be6624168134f6ca803ceeb5bb29479, type: 3}
+    - target: {fileID: 2243310912490225117, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
+      propertyPath: framesPerSecond
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 2243310912490225117, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
+      propertyPath: 'walk.Array.data[0]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 664e2576874343f99ae0936f381883e2, type: 3}
+    - target: {fileID: 2243310912490225117, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
+      propertyPath: 'walk.Array.data[1]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 3be6624168134f6ca803ceeb5bb29479, type: 3}
+    - target: {fileID: 2243310912490225117, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
+      propertyPath: 'walk.Array.data[2]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 4ad0b9ca761d49da8bad8fd53382eac8, type: 3}
+    - target: {fileID: 2243310912490225117, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
+      propertyPath: 'walk.Array.data[3]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 3be6624168134f6ca803ceeb5bb29479, type: 3}
     - target: {fileID: 8684023224711592637, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
       propertyPath: m_LocalScale.x
       value: 1.5
@@ -2026,6 +2054,12 @@ MonoBehaviour:
   baseCritChance: 0.05
   baseLuck: 0
   baseLoot: 1
+  baseMaxMana: 100
+  baseManaRegen: 8
+  baseMaxStamina: 100
+  baseStaminaRegen: 40
+  baseAttackSpeed: 1
+  baseChargeSpeed: 1
   critDamageMultiplier: 2
   minMaxHealth: 1
   keepBetweenScenes: 1
@@ -4471,6 +4505,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 693299c0ac0666344bc0a2021e3d4d03, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerWeaponPickup
+  pickupDistance: 1.6
   groundWeaponPrefab: {fileID: 790721997273295950, guid: d475efd0ad546bd4487a5ab0780da504, type: 3}
   dropPoint: {fileID: 742387994}
 --- !u!1 &1440619079
@@ -5340,6 +5375,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: ac1745d95b5bf7440aed7652f19c7fbb, type: 2}
   - {fileID: 11400000, guid: 9e2c21ccc0dbfff439aaf73b581e271d, type: 2}
   - {fileID: 11400000, guid: b5a98ca6ba7e40e42a80bf8793e51e31, type: 2}
+  - {fileID: 11400000, guid: bc819a7ff1acd004db982a1759a815b5, type: 2}
+  - {fileID: 11400000, guid: 46333d2844594ad4bb716fd8dcbe0681, type: 2}
+  - {fileID: 11400000, guid: b94777fc0674bdb4fa006271bbdbc013, type: 2}
+  - {fileID: 11400000, guid: 523ec77e2a5e4c9429829cd060304b5d, type: 2}
+  - {fileID: 11400000, guid: d9cd4e3ee94625d4595be7d1af4876af, type: 2}
   slotCount: 3
   commonWeight: 60
   rareWeight: 30
@@ -6697,6 +6737,22 @@ PrefabInstance:
       propertyPath: m_Name
       value: Player
       objectReference: {fileID: 0}
+    - target: {fileID: 5133479943824061854, guid: 15e2cf9349d977f42aff51506395e37b, type: 3}
+      propertyPath: m_BackGroundColor.a
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5133479943824061854, guid: 15e2cf9349d977f42aff51506395e37b, type: 3}
+      propertyPath: m_BackGroundColor.b
+      value: 0.07
+      objectReference: {fileID: 0}
+    - target: {fileID: 5133479943824061854, guid: 15e2cf9349d977f42aff51506395e37b, type: 3}
+      propertyPath: m_BackGroundColor.g
+      value: 0.06
+      objectReference: {fileID: 0}
+    - target: {fileID: 5133479943824061854, guid: 15e2cf9349d977f42aff51506395e37b, type: 3}
+      propertyPath: m_BackGroundColor.r
+      value: 0.075
+      objectReference: {fileID: 0}
     - target: {fileID: 5590380234794566956, guid: 15e2cf9349d977f42aff51506395e37b, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -7019,6 +7075,22 @@ PrefabInstance:
       propertyPath: waveManager
       value: 
       objectReference: {fileID: 1746867508}
+    - target: {fileID: 5535178061090500745, guid: 8e924dbc8b06522469872dec2677cd0e, type: 3}
+      propertyPath: extraBosses.Array.size
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 5535178061090500745, guid: 8e924dbc8b06522469872dec2677cd0e, type: 3}
+      propertyPath: 'extraBosses.Array.data[0]'
+      value: 
+      objectReference: {fileID: 3783794951158492776, guid: 39decacd13d2f8a48b62d86dcb79bfe8, type: 3}
+    - target: {fileID: 5535178061090500745, guid: 8e924dbc8b06522469872dec2677cd0e, type: 3}
+      propertyPath: 'extraBosses.Array.data[1]'
+      value: 
+      objectReference: {fileID: 1701858404213843134, guid: 9429165a244cc084895e30faf9939d48, type: 3}
+    - target: {fileID: 5535178061090500745, guid: 8e924dbc8b06522469872dec2677cd0e, type: 3}
+      propertyPath: 'extraBosses.Array.data[2]'
+      value: 
+      objectReference: {fileID: 3358592490461312833, guid: 2a01b0ee3d1d96d4586d324c96833b9f, type: 3}
     - target: {fileID: 7994981046265310377, guid: 8e924dbc8b06522469872dec2677cd0e, type: 3}
       propertyPath: m_Name
       value: GameManager

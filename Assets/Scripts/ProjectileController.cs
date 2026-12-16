@@ -6,6 +6,8 @@ public class ProjectileController : MonoBehaviour
 {
     private Rigidbody2D rb;
     [SerializeField]private int damage = 3;
+    [Tooltip("弓、弩、飛刀射出去時換成這張箭的圖（箭頭朝右，灰白色，會染成武器的顏色）")]
+    [SerializeField]private Sprite arrowSprite;
     void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
@@ -44,7 +46,17 @@ public class ProjectileController : MonoBehaviour
         transform.localScale = new Vector3(0.7f * size, 0.15f * size, 1f);
 
         SpriteRenderer sr = GetComponent<SpriteRenderer>();
-        if (sr != null) sr.color = color;
+        if (sr != null)
+        {
+            sr.color = color;
+            if (arrowSprite != null)
+            {
+                // 上面的大小是給碰撞用的，圖片自己拉成 0.95 x 0.3 格
+                sr.sprite = arrowSprite;
+                sr.drawMode = SpriteDrawMode.Sliced;
+                sr.size = new Vector2(1.35f, 2f);
+            }
+        }
 
         Destroy(gameObject, 5f);
     }

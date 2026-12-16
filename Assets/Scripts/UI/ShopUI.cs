@@ -92,6 +92,7 @@ public class ShopUI : MonoBehaviour
     {
         if (panel != null) panel.SetActive(true);
         if (pauseWhileOpen) Time.timeScale = 0f;
+        Sfx.Play("room_clear");
         ShowMessage("");
     }
 
@@ -140,6 +141,7 @@ public class ShopUI : MonoBehaviour
     private void OnBuyClicked(int index)
     {
         ShopManager.BuyResult result = shop.TryBuy(index);
+        Sfx.Play(result == ShopManager.BuyResult.Success ? "buy" : "empty");
         switch (result)
         {
             case ShopManager.BuyResult.Success: ShowMessage("Purchased!"); break;
@@ -152,11 +154,14 @@ public class ShopUI : MonoBehaviour
 
     private void OnRerollClicked()
     {
-        if (!shop.TryReroll()) ShowMessage("Not enough gold");
+        bool rerolled = shop.TryReroll();
+        Sfx.Play(rerolled ? "click" : "empty");
+        if (!rerolled) ShowMessage("Not enough gold");
     }
 
     private void OnContinueClicked()
     {
+        Sfx.Play("click");
         shop.CloseShop();
     }
 

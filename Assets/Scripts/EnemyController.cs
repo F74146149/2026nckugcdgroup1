@@ -34,6 +34,9 @@ public class EnemyController : MonoBehaviour
     [SerializeField] private float projectileSpeed = 7f;
     [SerializeField] private bool useContactAttack;
 
+    // 有自己攻擊方式的 Boss（組員 E 的 BossBase）會打開：移動和攻擊交給它，這裡只管血量、受傷、死亡
+    [System.NonSerialized] public bool externalControl;
+
     private Rigidbody2D rb;
     private SpriteRenderer sprite;
     private EnemyCountManager gameManager;
@@ -82,6 +85,9 @@ public class EnemyController : MonoBehaviour
 
         if (alert != null && alert.activeSelf && Time.time >= alertUntil)
             alert.SetActive(false);
+
+        if (externalControl)
+            return;
 
         if (Time.time < knockbackUntil)
         {
@@ -183,6 +189,7 @@ public class EnemyController : MonoBehaviour
                     projectilePrefab, transform.position, Quaternion.identity
                 );
                 shot.Launch(direction, projectileSpeed, contactDamage);
+                Sfx.Play("enemy_shoot", 0.6f);
             }
             else
             {
@@ -198,7 +205,7 @@ public class EnemyController : MonoBehaviour
 
     public void Knockback()
     {
-        if (isDead)
+        if (isDead || externalControl)   // 有自己攻擊方式的 Boss 不會被打退、打斷
             return;
 
         if (attackRoutine != null)
@@ -226,6 +233,7 @@ public class EnemyController : MonoBehaviour
             return;
 
         isDead = true;
+        HitEffects.EnemyDied(gameObject);   // 碎片、音效
         if (gameManager != null)
             gameManager.EnemyDefeated();
 

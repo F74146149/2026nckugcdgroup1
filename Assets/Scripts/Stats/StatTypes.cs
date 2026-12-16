@@ -11,6 +11,14 @@ public enum StatType
     CritChance,  // 爆擊率：0 ~ 1（0.05 = 5%）
     Luck,        // 運氣：越高，商店越容易出現稀有能力
     Loot,        // 掠奪倍率：1 = 正常金幣，1.25 = 多拿 25%
+    // 新的一定要加在最後面，不然已經做好的被動能力檔案會對錯
+    MaxMana,       // 魔力上限
+    ManaRegen,     // 每秒回復多少魔力
+    MaxStamina,    // 體力上限
+    StaminaRegen,  // 每秒回復多少體力
+    AttackSpeed,   // 攻擊速度倍率：1 = 正常
+    ChargeSpeed,   // 蓄力速度倍率：1 = 正常（蓄力刀、弓）
+    ComboCut,      // combo 少打幾下就能放特殊攻擊
 }
 
 /// <summary>
@@ -83,6 +91,13 @@ public static class StatNames
             case StatType.CritChance: return "Crit Chance";
             case StatType.Luck: return "Luck";
             case StatType.Loot: return "Loot";
+            case StatType.MaxMana: return "Max Mana";
+            case StatType.ManaRegen: return "Mana Regen";
+            case StatType.MaxStamina: return "Max Stamina";
+            case StatType.StaminaRegen: return "Stamina Regen";
+            case StatType.AttackSpeed: return "Attack Speed";
+            case StatType.ChargeSpeed: return "Charge Speed";
+            case StatType.ComboCut: return "Combo Shortcut";
             default: return stat.ToString();
         }
     }

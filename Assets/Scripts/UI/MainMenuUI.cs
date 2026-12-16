@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 /// <summary>
 /// 遊戲開始前的主選單。
@@ -25,6 +26,12 @@ public class MainMenuUI : MonoBehaviour
     {
         // 從遊戲中回到主選單時，時間可能被暫停過（例如玩家死亡時 timeScale = 0），先恢復
         Time.timeScale = 1f;
+        if (settingsPanel != null) VolumeControls.Build(settingsPanel.transform, 90f);   // 音量、震動
+        foreach (Button button in GetComponentsInChildren<Button>(true))
+        {
+            // 音量那幾個按鈕自己會出聲音；其他的在這裡加
+            if (button.name != "Shake Button") button.onClick.AddListener(() => Sfx.Play("click"));
+        }
         ShowMain();
     }
 

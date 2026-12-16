@@ -8,8 +8,8 @@ public class WeaponHitBox : MonoBehaviour
     private HashSet<EnemyController> hitEnemies = new HashSet<EnemyController>();
 
     // ===== 讓武器圖片跟攻擊範圍一致（組員 E）=====
-    // 換武器時：圖片縮放成 WeaponData 的 Weapon Length，刀柄放在玩家旁邊，
-    // 攻擊範圍（Collider）改成圖片的形狀，所以「看到砍到哪裡」就是「打得到哪裡」。
+    // 換武器時：圖片縮放成 WeaponData 的 Weapon Length，刀柄放在玩家旁邊。
+    // 攻擊範圍就是「從刀柄到刀尖、揮過的那個扇形」（SweepHit），所以「看到砍到哪裡」就是「打得到哪裡」。
     [Header("Fit hitbox to sprite")]
     [Tooltip("換武器時自動調整圖片大小和攻擊範圍")]
     [SerializeField] private bool fitToSprite = true;
@@ -20,7 +20,6 @@ public class WeaponHitBox : MonoBehaviour
 
     private SpriteRenderer spriteRenderer;
     private WeaponManager weaponManager;
-    private PolygonCollider2D shapeCollider;
     private Sprite fittedSprite;
     private float fittedLength = -1f;
 
@@ -39,19 +38,6 @@ public class WeaponHitBox : MonoBehaviour
     {
         // 撿到新武器時圖片會換掉，這裡發現了就重新調整
         FitIfChanged();
-    }
-
-    private void OnTriggerStay2D(Collider2D other)
-    {
-        EnemyController enemy = other.GetComponent<EnemyController>();
-
-        // 只有「揮砍」那一段才打得到（前搖、後搖、平常放在旁邊都打不到）
-        if (!weaponController.IsHitboxActive)
-        {
-            return;
-        }
-
-        if (enemy != null) Hit(enemy);
     }
 
     /// <summary>打中一隻敵人（同一刀只會打中同一隻一次）</summary>
@@ -139,7 +125,7 @@ public class WeaponHitBox : MonoBehaviour
         FitToSprite(spriteRenderer.sprite, length);
     }
 
-    /// <summary>把圖片縮放成 length 長，刀柄放在玩家旁邊，攻擊範圍改成圖片的形狀</summary>
+    /// <summary>把圖片縮放成 length 長，刀柄放在玩家旁邊</summary>
     public void FitToSprite(Sprite sprite, float length)
     {
         fittedSprite = sprite;
@@ -187,17 +173,9 @@ public class WeaponHitBox : MonoBehaviour
             -(minY + maxY) * 0.5f * scale,
             transform.localPosition.z);
 
-        // 4. 攻擊範圍 = 圖片形狀（原本的方形 Collider 關掉）
-        if (shapeCollider == null) shapeCollider = GetComponent<PolygonCollider2D>();
-        if (shapeCollider == null) shapeCollider = gameObject.AddComponent<PolygonCollider2D>();
-        shapeCollider.isTrigger = true;
-        shapeCollider.pathCount = paths.Count;
-        for (int i = 0; i < paths.Count; i++) shapeCollider.SetPath(i, paths[i]);
-        shapeCollider.enabled = true;
-
-        foreach (Collider2D other in GetComponents<Collider2D>())
-        {
-            if (other != shapeCollider) other.enabled = false;
-        }
+        // 4. 劍身上的 Collider 全部關掉。
+        //    打到敵人是用上面的 SweepHit 算的，不需要 Collider。開著的話，Unity 會把劍當成玩家身體的一部分：
+        //    轉滑鼠時每次都要重算形狀，而且劍掃過地上的武器、水、敵人都會觸發一堆碰撞事件。
+        foreach (Collider2D col in GetComponents<Collider2D>()) col.enabled = false;
     }
 }

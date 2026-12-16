@@ -34,6 +34,8 @@ public class GameManager : MonoBehaviour
     [Header("Boss")]
     [Tooltip("場景裡的 Boss（當作範本，開始時會藏起來；每次 Boss 房間複製一隻出來）。\n留空 = 沒有 Boss")]
     [SerializeField] private GameObject boss;
+    [Tooltip("其他 Boss 的 Prefab。每次 Boss 房間從「上面那隻 + 這些」裡輪流出現，全部出過一輪才會重複")]
+    [SerializeField] private List<GameObject> extraBosses = new List<GameObject>();
     [Tooltip("Boss 至少離玩家幾格出現")]
     [Min(0f)] [SerializeField] private float bossSpawnDistance = 5f;
     [Tooltip("無限模式：每幾間房間出一隻 Boss（5 = 第 5、10、15… 間）")]
@@ -83,6 +85,7 @@ public class GameManager : MonoBehaviour
     private bool subscribedWaves;
     private bool bossSpawnedThisRoom;
     private GameObject currentBoss;
+    private readonly List<GameObject> bossBag = new List<GameObject>();   // 這一輪還沒出現過的 Boss
 
     private void Start()
     {
@@ -121,6 +124,7 @@ public class GameManager : MonoBehaviour
         waitingForShop = false;
         BossFightActive = false;
         if (currentBoss != null) Destroy(currentBoss);
+        bossBag.Clear();
         if (boss != null) boss.SetActive(false);   // Boss 範本藏起來，Boss 房間再複製出來
         LoadNextRoom();
     }
@@ -128,7 +132,7 @@ public class GameManager : MonoBehaviour
     /// <summary>第幾間房間是 Boss 房間</summary>
     public bool IsBossRoom(int room)
     {
-        if (boss == null) return false;
+        if (boss == null && extraBosses.Count == 0) return false;
         return endless ? room % bossEveryRooms == 0 : room == roomsToWin;
     }
 
@@ -214,6 +218,20 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    // 隨機挑一隻這一輪還沒出現過的 Boss
+    private GameObject PickBoss()
+    {
+        if (bossBag.Count == 0)
+        {
+            if (boss != null) bossBag.Add(boss);
+            foreach (GameObject extra in extraBosses) if (extra != null) bossBag.Add(extra);
+        }
+        int index = UnityEngine.Random.Range(0, bossBag.Count);
+        GameObject picked = bossBag[index];
+        bossBag.RemoveAt(index);
+        return picked;
+    }
+
     private void SpawnBoss()
     {
         bossSpawnedThisRoom = true;
@@ -234,8 +252,9 @@ public class GameManager : MonoBehaviour
         spawn.z = 0f;
 
         // 從範本複製一隻（範本一直藏著，下一個 Boss 房間再複製）
-        currentBoss = Instantiate(boss, spawn, boss.transform.rotation, boss.transform.parent);
-        currentBoss.name = boss.name;
+        GameObject template = PickBoss();
+        currentBoss = Instantiate(template, spawn, template.transform.rotation);
+        currentBoss.name = template.name;
         Difficulty.ApplyTo(currentBoss.GetComponent<EnemyController>());   // Boss 也跟著變強
         currentBoss.SetActive(true);
         BossFightActive = true;

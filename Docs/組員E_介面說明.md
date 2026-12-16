@@ -56,6 +56,8 @@ enemy.TakeDamage_E(damage);
 HitEffects.EnemyHit(enemy.gameObject, damage, isCrit);              // 敵人瞬間變白 + 跳傷害數字
 ```
 
+（音效、暴擊停頓和鏡頭震動也在 `HitEffects.EnemyHit` 裡，照上面寫就會自動有。）
+
 `CurrentDamage` 本身沒動，它還是代表武器原本的傷害。**之後新增武器，打到敵人時也照這三行寫。**
 
 計算方式：`最終傷害 = 武器傷害 × 攻擊力倍率`，爆擊時再 × 2（爆擊率預設 5%）。
@@ -70,7 +72,10 @@ HitEffects.EnemyHit(enemy.gameObject, damage, isCrit);              // 敵人瞬
 
 1. 把圖片縮放成 WeaponData 的 **Weapon Length**（Unity 單位；匕首 1.5、斧頭 1.9、劍 2.2）
 2. 刀柄放在離玩家中心 0.35 的地方
-3. 攻擊範圍改成**圖片的形狀**（照圖片透明度描出來的外框），原本的方形 Collider 會關掉
+3. 攻擊範圍改成**圖片的形狀**（照圖片透明度描出來的外框）
+
+武器上的 Collider **會全部關掉**，打到誰是揮劍時用程式掃出來的（`SweepHit`）。
+不要再打開它：開著的話，轉滑鼠時劍會一直掃到地上的武器、水和敵人，每次都觸發碰撞事件，遊戲會卡。
 
 所以畫面上刀砍到哪裡，就打得到哪裡。新武器的圖片請做成**橫的、刀柄在左邊**，背景要透明。
 想讓某把武器攻擊範圍大一點，就把它的 Weapon Length 調大。
@@ -87,7 +92,7 @@ HitEffects.EnemyHit(enemy.gameObject, damage, isCrit);              // 敵人瞬
 
 - 連擊的下一刀從另一邊甩回來；停手 Combo Reset Duration 秒後，劍回到原本那一邊。
 - AttackData 的 Start / End Angle 比 80° 小的話，會至少從一邊的 80° 甩到另一邊的 80°。
-- **Attack Speed Multiplier**：2 = 揮兩倍快（三段一起變短）。之後要做「攻擊速度」被動，改這個值就好。
+- **Attack Speed Multiplier**：2 = 揮兩倍快（三段一起變短）。攻擊速度被動會再乘上去。
 - 其他程式想知道現在打不打得到，用 `swordController.IsHitboxActive`；整段攻擊（含前後搖）是 `IsCurrentlyAttacking`。
 
 ### 7 種武器（README 的武器種類）
@@ -106,8 +111,28 @@ WeaponData 多了 **Attack Type**，`SwordController` 依照它決定怎麼攻�
 
 - 弓、弩的箭用槍的子彈 Prefab（`ProjectileController.Launch(方向, 速度, 傷害, 顏色)`），會套用攻擊力、爆擊和打擊特效。
 - 法陣是 `MagicCircle`，爆炸時打到範圍內所有敵人。
-- 新的 4 張圖片（`Assets/picture/chargeblade.png`、`bow.png`、`crossbow.png`、`staff.png`）是程式畫的暫代圖，**可以直接換成美術畫的圖**（一樣橫的、握把在左邊、背景透明）。
-- 新增武器：Project 視窗右鍵 → Create → Weapon → Weapon Data，選 Attack Type、填數值。
+- 4 張圖片（`Assets/picture/chargeblade.png`、`bow.png`、`crossbow.png`、`staff.png`）是程式畫的像素圖，**可以直接換成美術畫的圖**（一樣橫的、握把在左邊、背景透明）。
+- 新增武器：Project 視窗右鍵 → Create → Weapon → Weapon Data，選 Attack Type、填數值（別忘了下面的體力、魔力）。
+
+### 體力和魔力（`PlayerResources`）
+
+每次攻擊會扣 WeaponData 的 **Stamina Cost** 或 **Mana Cost**，不夠就不能攻擊。左上角的藍條是魔力（MP）、綠條是體力（SP）。
+
+| 武器 | 一次扣 |
+|---|---|
+| 匕首 / 劍 / 斧頭 | 體力 3 / 5 / 10 |
+| 弩 / 弓 / 蓄力刀 | 體力 10 / 12 / 15 |
+| 法杖 | **魔力 25** |
+| E 鍵的槍 | 不用 |
+
+| | 上限 | 每秒回復 | 備註 |
+|---|---|---|---|
+| 體力 | 100 | 40 | 停手 0.5 秒後才開始回；蓄力中不回 |
+| 魔力 | 100 | 8 | 一直在回，比較慢 |
+
+- 換到新房間時兩個都補滿。
+- 想改武器的消耗：改 `Assets/Data` 裡的 WeaponData。想改上限和回復速度：改 RunSystems 上的 `PlayerStats`。
+- 自己寫的攻擊要扣體力：先用 `PlayerResources.Instance.CanUse(weaponData)` 問夠不夠，打出去時再 `Spend(weaponData)`。
 
 ### 武器 Combo（特殊攻擊）
 
@@ -151,6 +176,18 @@ SampleScene 裡的 `Boss`（黃色、1.5 倍大的 `Enemy(Melee)`，血量 300�
 頭上有 `BossHealthBar` 血條。它是**範本，一直藏著**：每到 Boss 房間（第 5、10、15… 間），GameManager 複製一隻出來，
 也會套用那間的難度（第 5 間血量 480）。`BossHealthBar` 的 Slider 連結不見時，會自己找 Boss 底下的 Slider。
 
+其他 3 隻在 `Assets/GameObject/Bosses`，放在 GameManager 的 **Extra Bosses**。每次隨機挑一隻，全部出現過一輪才會重複。
+
+| Boss | 血量 | 攻擊方式 |
+|---|---|---|
+| `Boss_ApisBull`（近戰） | 320 | 紅線瞄準後衝撞，**撞到牆會暈 1.2 秒**；貼太近會踩地板 |
+| `Boss_AnubisHunter`（遠距） | 260 | 保持距離，扇形射箭、連射、在玩家腳下放箭雨（紅圈） |
+| `Boss_SoulPriest`（召喚） | 260 | 召喚小怪（最多 5 隻）、一圈子彈、玩家靠近就瞬移 |
+
+血量剩一半以下會變兇。做新的 Boss：寫一個繼承 `BossBase` 的程式，在 `Act()` 裡寫「一輪攻擊」，
+再複製其中一個 Prefab、換成新的程式、拖進 Extra Bosses。這種 Boss 會把 `EnemyController` 的 **External Control** 打開，
+C 的移動和攻擊就不會執行，但血量、受傷、掉金幣還是用 C 的。
+
 ### 小怪掉武器（`WeaponDropper`，組員 E）
 
 SampleScene 的 `WeaponDropper`：小怪死掉時 **8%** 機率在原地掉一把武器，走過去按 **F** 撿（戰鬥組的 `PlayerWeaponPickup`）。
@@ -186,7 +223,7 @@ GameManager 的 **Endless** 關掉就變回一般模式：打完 Rooms To Win �
 |---|---|---|
 | `GameManager` | 整局流程：開局、開商店、換房間、Boss 房間放出 Boss、難度曲線。Boss 出現在離玩家至少 5 格的地板上；畫面上方顯示「Room 7    Wave 2 / 4」或「BOSS」 | **Endless**、Rooms To Win（一般模式幾間算贏）、Price Increase Per Room、**Boss**（範本）、Boss Spawn Distance、**Boss Every Rooms**（5）、難度曲線各數值 |
 | `WaveManager` | 一波清完才生下一波；敵人放在它底下，用「還剩幾隻」判斷打完沒。每波數量跟地圖大小成正比：地板格數 ÷ 100（四捨五入），最少 4 隻、最多 24 隻（最小的地圖約 4 隻，最大的約 22 隻）；從 Enemy Prefabs 清單**全部**隨機挑 | Enemy Prefabs、Waves、Time Between Waves、Tiles Per Enemy（100）、Min / Max Enemies Per Wave（4 / 24）、Safe Radius |
-| `RoomManager` | 生成地圖；換房間時會先清掉舊地圖 | 地板、牆、石頭、水的 prefab、**Merge Floor**（地板合併成一塊，比較不卡；換成有花紋的地板圖時請關掉） |
+| `RoomManager` | 生成地圖；換房間時會先清掉舊地圖 | 地板、牆、石頭、水的 prefab、**Merge Floor**（地板合併成一塊，比較不卡；圖片會用重複拼貼的方式鋪滿，可以用有花紋的圖） |
 | `water.prefab` | 水可以走過去，但在裡面速度 × 0.5（`SlowZone`） | SlowZone 的 Speed Multiplier |
 | `EnemyCountManager` | 只記數量，**不再暫停遊戲** | |
 
@@ -196,12 +233,29 @@ GameManager 的 **Endless** 關掉就變回一般模式：打完 Rooms To Win �
 - 一次生很多東西的話，分好幾幀生（WaveManager 每幀最多生 3 隻敵人）。
 - 不要每一幀 `Debug.Log`、`Instantiate`、`GameObject.Find`。
 
+**美術圖**：角色、怪物、地板、牆、水的圖都在 `Assets/picture/pixel`（程式畫的像素圖），用一樣的檔名蓋掉就會換圖。
+會走路的角色有 3 張（`_0` 站著、`_1` `_2` 走路），由 `SpriteWalk` 輪流播放。
+
 想在畫面上顯示「Room 1 / 3」「Wave 2 / 3」可以監聽：
 
 ```csharp
 gameManager.OnRoomStarted += (room, total) => { /* 更新文字 */ };
 waveManager.OnWaveStarted += (wave, total) => { /* 更新文字 */ };
 ```
+
+---
+
+## 所有人都可以用的小工具
+
+| 想做什麼 | 怎麼寫 |
+|---|---|
+| 播音效 | `Sfx.Play("hit");`（檔案在 `Assets/Resources/Audio`，想換音效就用一樣的檔名蓋掉） |
+| 震動鏡頭 | `GameFeel.Shake(強度, 秒數);` |
+| 打中停頓一下 | `GameFeel.HitStop(0.05f);` |
+| 在某個位置跳一行字 | `FloatingText.Spawn(位置, "text", 顏色);`（只能用英文，目前的字型沒有中文） |
+| 看幀數 | 遊戲中按 **F3** |
+
+音效、暫停選單（Esc）、操作提示、箭頭這些**不用放進場景**，進遊戲時 `GameBootstrap` 會自動建立。
 
 ---
 
@@ -239,3 +293,8 @@ Project 視窗右鍵 → **Create → 組員E → 被動能力**，填好名稱�
 | CritChance | 0.05（= 5%） | Flat 0.05 → 10% |
 | Luck | 0 | Flat 1 → 商店更容易出 Rare / Epic |
 | Loot | 1（= 100% 金幣） | Flat 0.25 → 金幣多 25% |
+| MaxMana / MaxStamina | 100 | Flat 25 → 上限 125 |
+| ManaRegen / StaminaRegen | 8 / 40（每秒） | Percent 0.3 → 回復快 30% |
+| AttackSpeed | 1（= 100%） | Percent 0.15 → 攻擊快 15% |
+| ChargeSpeed | 1（= 100%） | Percent 0.25 → 蓄力快 25% |
+| ComboCut | 0 | Flat 1 → 特殊攻擊少打一下（最少還是要 1 下） |
