@@ -506,7 +506,7 @@ BoxCollider2D:
   m_Enabled: 1
   serializedVersion: 3
   m_Density: 1
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 6200000, guid: 7c1e5a90b3d24f6f8a2b9d4e6f105b27, type: 2}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -540,8 +540,8 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 1, y: 1}
-  m_EdgeRadius: 0
+  m_Size: {x: 0.1, y: 0.1}
+  m_EdgeRadius: 0.25
 --- !u!50 &189457868115672200
 Rigidbody2D:
   serializedVersion: 5
