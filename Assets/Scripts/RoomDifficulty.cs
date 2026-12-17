@@ -12,6 +12,8 @@ public struct RoomDifficulty
     public float healthMultiplier;
     /// <summary>敵人移動速度幾倍</summary>
     public float speedMultiplier;
+    /// <summary>敵人攻擊頻率幾倍（2 = 兩次攻擊之間只等一半的時間）</summary>
+    public float attackRate;
     /// <summary>每波敵人數量幾倍</summary>
     public float countMultiplier;
     /// <summary>敵人掉的金幣幾倍</summary>
@@ -27,6 +29,7 @@ public struct RoomDifficulty
         room = 1,
         healthMultiplier = 1f,
         speedMultiplier = 1f,
+        attackRate = 1f,
         countMultiplier = 1f,
         goldMultiplier = 1f,
         extraDamage = 0,
@@ -40,6 +43,7 @@ public struct RoomDifficulty
 
         enemy.currentHealth *= healthMultiplier;
         enemy.EnemySpeed *= speedMultiplier;
+        if (attackRate > 0f) enemy.attackCooldown /= attackRate;
         enemy.contactDamage += extraDamage;   // 近戰、遠程子彈都用這個
         enemy.goldDrop = Mathf.RoundToInt(enemy.goldDrop * goldMultiplier);
 
@@ -50,7 +54,7 @@ public struct RoomDifficulty
     public override string ToString()
     {
         return "Room " + room + ": HP x" + healthMultiplier.ToString("0.00") + ", speed x" + speedMultiplier.ToString("0.00") +
-               ", count x" + countMultiplier.ToString("0.00") + ", gold x" + goldMultiplier.ToString("0.00") +
+               ", attack rate x" + attackRate.ToString("0.00") + ", count x" + countMultiplier.ToString("0.00") + ", gold x" + goldMultiplier.ToString("0.00") +
                ", +" + extraDamage + " damage, " + waves + " waves";
     }
 }

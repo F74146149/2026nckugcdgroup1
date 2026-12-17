@@ -3,7 +3,7 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// 特效預熱（組員 E）：遊戲一開始就把「變白」、「傷害數字」、「法陣線條」的材質偷偷畫一次。
+/// 特效預熱（組員 E）：遊戲一開始就把「變白」、「傷害數字」、「法陣線條」、大招的圖片和材質偷偷畫一次。
 /// 不然第一次打到敵人時，Unity 才開始準備這些材質，畫面會卡一下。
 /// 畫的時候縮到幾乎看不見，畫完馬上刪掉。不用放進場景，遊戲開始時會自動執行。
 /// </summary>
@@ -62,10 +62,27 @@ public class EffectPrewarm : MonoBehaviour
             lr.SetPosition(0, Vector3.zero);
             lr.SetPosition(1, Vector3.right * 0.001f);
 
+            // 4. 大招和 Boss 招式的圖片、發光材質（第一次按 R 才不會頓一下）
+            foreach (Sprite sprite in Resources.LoadAll<Sprite>("Ult")) AddSprite(holder.transform, sprite, UltFx.GlowMaterial);
+            Sprite dot = UltFx.Sprite("glow");
+            AddSprite(holder.transform, dot, UltFx.SolidMaterial);
+            AddSprite(holder.transform, dot, UltFx.BeamMaterial);
+            AddSprite(holder.transform, dot, UltFx.FlashMaterial);
+
             // 畫幾幀就夠了
             for (int i = 0; i < 4; i++) yield return null;
             Destroy(holder);
         }
         Destroy(gameObject);
+    }
+
+    private static void AddSprite(Transform parent, Sprite sprite, Material material)
+    {
+        GameObject go = new GameObject("Sprite");
+        go.transform.SetParent(parent, false);
+        go.transform.localScale = Vector3.one * 0.001f;
+        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = sprite;
+        if (material != null) sr.sharedMaterial = material;
     }
 }

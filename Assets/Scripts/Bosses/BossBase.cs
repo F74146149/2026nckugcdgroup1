@@ -1,9 +1,12 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
 /// 有自己攻擊方式的 Boss 的共用部分（組員 E）。血量、受傷、掉金幣還是用組員 C 的 EnemyController，
 /// 這裡只接管「怎麼移動、怎麼攻擊」（EnemyController 的 External Control 會打開）。
+///
+/// 三個階段（血量 66%、33% 時換階段）：換階段會大吼、放一圈震波，之後走得更快、休息更短、招式更多。
 ///
 /// 做新的 Boss：
 ///   1. 新增一個 class 繼承 BossBase，在 Act() 裡寫「一輪攻擊」，做完會自動再來一輪
@@ -39,6 +42,27 @@ public abstract class BossBase : MonoBehaviour
 
     /// <summary>血量剩一半以下：攻擊變兇</summary>
     public bool Enraged => enemy != null && enemy.currentHealth <= maxHealth * 0.5f;
+
+    /// <summary>第幾階段：1（血多）、2（剩 66%）、3（剩 33%）</summary>
+    public int Phase
+    {
+        get
+        {
+            if (enemy == null || maxHealth <= 0f) return 1;
+            float left = enemy.currentHealth / maxHealth;
+            return left > 0.66f ? 1 : left > 0.33f ? 2 : 3;
+        }
+    }
+
+    /// <summary>剩幾成血（0～1，Boss 血條用）</summary>
+    public float Health01 => enemy != null && maxHealth > 0f ? Mathf.Clamp01(enemy.currentHealth / maxHealth) : 0f;
+
+    /// <summary>兩招之間休息幾倍久：階段越後面休息越短</summary>
+    protected float Rest => Phase == 1 ? 1f : Phase == 2 ? 0.75f : 0.5f;
+
+    /// <summary>上一招的名字、用過哪些招（測試用）</summary>
+    public string LastAttack { get; private set; } = "";
+    public readonly HashSet<string> AttacksUsed = new HashSet<string>();
 
     /// <summary>每次攻擊扣幾格血（難度提高時會變多）</summary>
     protected int Damage => enemy.contactDamage;
@@ -82,12 +106,60 @@ public abstract class BossBase : MonoBehaviour
     private IEnumerator Fight()
     {
         yield return new WaitForSeconds(introTime);
+        int phase = 1;
         while (true)
         {
             yield return Act();
             RoundsDone++;
+            if (Phase > phase)
+            {
+                phase = Phase;
+                yield return PhaseUp();
+            }
             yield return null;
         }
+    }
+
+    // 換階段：大吼、放一圈有兩個缺口的震波
+    private IEnumerator PhaseUp()
+    {
+        velocity = Vector2.zero;
+        moveSpeed *= 1.12f;
+        Sfx.Play("boss_roar");
+        GameFeel.Shake(0.35f, 0.7f);
+        FloatingText.Spawn(transform.position + Vector3.up * 1.6f, Phase == 2 ? "ENRAGED" : "FURIOUS", new Color(1f, 0.35f, 0.2f));
+        UltFx.Glow("rays", rb.position, 9f, new Color(1f, 0.3f, 0.15f), 1f).Size(3f, 11f).Turn(0f, 60f).Fade(0.1f, 0.6f);
+        UltFx.Gather(rb.position, 5f, new Color(1f, 0.4f, 0.2f), 40, 0.7f);
+        float toPlayer = Mathf.Atan2(ToPlayer.y, ToPlayer.x) * Mathf.Rad2Deg;
+        EnemyShockRing.Spawn(rb.position, 14f, 8f, 0.9f, Damage, toPlayer + Random.Range(-70f, 70f), 60f, 2, new Color(1f, 0.35f, 0.2f));
+        yield return new WaitForSeconds(1.3f);
+    }
+
+    // ===== 選招：全部用過一輪才會重複，也不會連續兩次同一招 =====
+
+    private readonly List<int> bag = new List<int>();
+    private int bagSize;
+    private int lastPick = -1;
+
+    /// <summary>下一招是第幾招（0 ～ count-1）。count 變大時（換階段），新的招式會馬上加進來</summary>
+    protected int NextAttack(int count)
+    {
+        for (int i = bagSize; i < count; i++) bag.Add(i);
+        bagSize = count;
+        if (bag.Count == 0) for (int i = 0; i < count; i++) bag.Add(i);
+
+        int index = Random.Range(0, bag.Count);
+        if (bag[index] == lastPick && bag.Count > 1) index = (index + 1) % bag.Count;
+        lastPick = bag[index];
+        bag.RemoveAt(index);
+        return lastPick;
+    }
+
+    /// <summary>記下現在用的是哪一招</summary>
+    protected void Using(string attack)
+    {
+        LastAttack = attack;
+        AttacksUsed.Add(attack);
     }
 
     /// <summary>一輪攻擊</summary>
@@ -166,6 +238,35 @@ public abstract class BossBase : MonoBehaviour
             Shoot(Direction(middle + offset), speed);
         }
         Sfx.Play("enemy_shoot");
+    }
+
+    /// <summary>追著玩家轉彎的子彈，往四周射出去再轉回來追</summary>
+    protected IEnumerator HomingShots(int count, float speed, float turnSpeed, Color color)
+    {
+        if (projectilePrefab == null) yield break;
+        float middle = Mathf.Atan2(ToPlayer.y, ToPlayer.x) * Mathf.Rad2Deg;
+        for (int i = 0; i < count; i++)
+        {
+            float side = i % 2 == 0 ? 1f : -1f;
+            Vector2 dir = Direction(middle + side * Random.Range(50f, 130f));
+            EnemyProjectile shot = Instantiate(projectilePrefab, rb.position + dir * 0.8f, Quaternion.identity);
+            shot.transform.localScale *= 1.25f;
+            shot.Launch(dir, speed, Damage);
+            HomingShot.Attach(shot.gameObject, turnSpeed, 2.2f, color);
+            Sfx.Play("enemy_shoot", 0.7f);
+            yield return new WaitForSeconds(0.14f);
+        }
+    }
+
+    /// <summary>一圈有缺口的震波，連續幾次。缺口在玩家附近的方向</summary>
+    protected IEnumerator ShockRings(int count, float interval, float speed, float gapWidth, int gaps, Color color)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            float toPlayer = Mathf.Atan2(ToPlayer.y, ToPlayer.x) * Mathf.Rad2Deg;
+            EnemyShockRing.Spawn(rb.position, 13f, speed, 0.6f, Damage, toPlayer + Random.Range(-65f, 65f), gapWidth, gaps, color);
+            yield return new WaitForSeconds(interval);
+        }
     }
 
     protected static Vector2 Direction(float degrees)

@@ -1000,7 +1000,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 600365848970909418, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
       propertyPath: goldDrop
-      value: 30
+      value: 150
       objectReference: {fileID: 0}
     - target: {fileID: 600365848970909418, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
       propertyPath: attackRange
@@ -1012,7 +1012,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 600365848970909418, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
       propertyPath: currentHealth
-      value: 300
+      value: 3600
       objectReference: {fileID: 0}
     - target: {fileID: 600365848970909418, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
       propertyPath: attackCooldown
@@ -1124,6 +1124,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 945129303655287373, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1270460252}
+    - targetCorrespondingSourceObject: {fileID: 945129303655287373, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1270460253}
   m_SourcePrefab: {fileID: 100100000, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
 --- !u!4 &253131467 stripped
 Transform:
@@ -4042,6 +4045,26 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BossHealthBar
   healthBar: {fileID: 1284804524}
+--- !u!114 &1270460253
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1270460247}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8013a10782ad4e32a0b9b72b76e93620, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GuardianBoss
+  displayName: TOMB GUARDIAN
+  subtitle: Protector of the halls
+  moveSpeed: 2.8
+  introTime: 1.4
+  projectilePrefab: {fileID: 7644258946195927342, guid: c4321121ae11cb4429f7959453031cd2, type: 3}
+  cleaveRadius: 4
+  leapRadius: 2.6
+  leapDistance: 12
 --- !u!1 &1280034493
 GameObject:
   m_ObjectHideFlags: 0

@@ -36,7 +36,7 @@ public class PlayerWeaponPickup : MonoBehaviour
     {
         nearbyWeapon = FindNearest();
 
-        if (Time.timeScale > 0f && Input.GetKeyDown(KeyCode.F) && nearbyWeapon != null)
+        if (Time.timeScale > 0f && Input.GetKeyDown(KeyCode.F) && nearbyWeapon != null && !UltimateController.IsBusy)
         {
             PickupWeapon();
         }

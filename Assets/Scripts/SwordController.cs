@@ -11,6 +11,8 @@ using UnityEngine;
 /// Combo（WeaponData 的 Finisher）：連續攻擊 Finisher After 下之後，下一次攻擊變成特殊攻擊，
 /// 例如劍的劍氣、弓的貫穿強化箭。集滿時玩家頭上的小方塊和武器會發金光。
 ///
+/// 大招（R）：UltimateController，放大招的時候不能普通攻擊。
+///
 /// 消耗：每次攻擊會用掉體力或魔力（WeaponData 的 Stamina Cost / Mana Cost），不夠就不能攻擊。
 /// </summary>
 public class SwordController : MonoBehaviour
@@ -165,6 +167,7 @@ public class SwordController : MonoBehaviour
         pips = ComboPips.Create(body);
         resources = body.GetComponent<PlayerResources>();
         if (resources == null) resources = body.gameObject.AddComponent<PlayerResources>();
+        if (body.GetComponent<UltimateController>() == null) body.gameObject.AddComponent<UltimateController>();
     }
 
     // 集滿時武器發金光；太久沒攻擊就重新算；更新頭上的小方塊
@@ -274,7 +277,7 @@ public class SwordController : MonoBehaviour
     public void PressAttack()
     {
         if (skillController != null && skillController.IsGunMode) return;
-        if (weaponData == null) return;
+        if (weaponData == null || UltimateController.IsBusy) return;
 
         switch (weaponData.AttackType)
         {
@@ -366,6 +369,7 @@ public class SwordController : MonoBehaviour
     public void TryAttack()
     {
         if (skillController != null && skillController.IsGunMode) return;
+        if (UltimateController.IsBusy) return;
 
         if (!isAttacking)
         {
@@ -671,6 +675,21 @@ public class SwordController : MonoBehaviour
             recoveryEnd = swingEnd;
         }
         Phase = charged ? SwingPhase.Swing : SwingPhase.Windup;
+    }
+
+    /// <summary>滑鼠在世界裡的位置</summary>
+    public Vector2 MouseWorld => mouseWorld;
+
+    /// <summary>馬上停止攻擊、取消蓄力（放大招時用），不會重新算 combo</summary>
+    public void CancelAttack()
+    {
+        if (charging) EndCharge();
+        isAttacking = false;
+        spinning = false;
+        comboQueued = false;
+        comboStep = 0;
+        Phase = SwingPhase.Idle;
+        restOffset = DefaultRestOffset();
     }
 
     public void SetWeaponData(WeaponData newWeaponData)

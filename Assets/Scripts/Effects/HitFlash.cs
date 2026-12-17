@@ -51,6 +51,13 @@ public class HitFlash : MonoBehaviour
         GetOrAdd(target).Play(color, null, interval, blinks);
     }
 
+    /// <summary>馬上停止閃爍，恢復原本的樣子</summary>
+    public static void Stop(GameObject target)
+    {
+        HitFlash flash = target != null ? target.GetComponent<HitFlash>() : null;
+        if (flash != null && flash.IsFlashing) flash.Restore();
+    }
+
     private static HitFlash GetOrAdd(GameObject target)
     {
         HitFlash flash = target.GetComponent<HitFlash>();

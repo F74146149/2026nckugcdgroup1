@@ -475,7 +475,7 @@ MonoBehaviour:
   wanderRadius: 2
   wanderSpeed: 1
   waitTime: 2
-  goldDrop: 35
+  goldDrop: 150
   contactDamage: 1
   attackRange: 1.5
   windupTime: 0.4
@@ -485,7 +485,7 @@ MonoBehaviour:
     m_Bits: 0
   alert: {fileID: 992161524812992171}
   alertDuration: 0.5
-  currentHealth: 260
+  currentHealth: 3000
   knockback: 5
   knockbackDuration: 0.5
   projectilePrefab: {fileID: 0}

@@ -19,7 +19,7 @@ public class WaveManager : MonoBehaviour
     [SerializeField] private RoomManager roomManager;
 
     [Header("波數")]
-    [Min(1)] [SerializeField] private int waves = 3;
+    [Min(1)] [SerializeField] private int waves = 2;
     [Tooltip("一波打完到下一波之間等幾秒")]
     [Min(0f)] [SerializeField] private float timeBetweenWaves = 1.5f;
 
@@ -29,7 +29,7 @@ public class WaveManager : MonoBehaviour
     [Tooltip("一波最少幾隻（很小的地圖也至少有這麼多）")]
     [Min(1)] [SerializeField] private int minEnemiesPerWave = 4;
     [Tooltip("一波最多幾隻（很大的地圖也不會超過這個數字）")]
-    [Min(1)] [SerializeField] private int maxEnemiesPerWave = 24;
+    [Min(1)] [SerializeField] private int maxEnemiesPerWave = 40;
     [Tooltip("離玩家至少幾格才會生敵人，避免一出生就撞到玩家")]
     [Min(0f)] [SerializeField] private float safeRadius = 3f;
     [Tooltip("每一幀最多生幾隻（一大波分成好幾幀生，遊戲才不會卡一下）")]

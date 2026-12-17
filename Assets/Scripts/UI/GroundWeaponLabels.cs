@@ -42,7 +42,8 @@ public class GroundWeaponLabels : MonoBehaviour
                     labels.Add(FloatingText.WorldText(new GameObject("WeaponLabel"), "", 3f, Far));
                     shown.Add("");
                 }
-                string text = canPick ? "[F] " + weapon.WeaponData.WeaponName : weapon.WeaponData.WeaponName;
+                string weaponName = weapon.WeaponData.WeaponName + (WeaponEvolution.IsEvolved(weapon.WeaponData) ? " *EVOLVED*" : "");
+                string text = canPick ? "[F] " + weaponName : weaponName;
                 if (shown[used] != text)
                 {
                     shown[used] = text;

@@ -37,6 +37,7 @@ public class ShopUI : MonoBehaviour
     private readonly List<ShopItemSlotUI> slots = new List<ShopItemSlotUI>();
     private float messageTimer;
     private bool subscribed;
+    private EvolutionCardUI evolution;   // 右邊的「武器終極進化」卡片
 
     private void Awake()
     {
@@ -44,6 +45,14 @@ public class ShopUI : MonoBehaviour
         if (rerollButton != null) rerollButton.onClick.AddListener(OnRerollClicked);
         if (continueButton != null) continueButton.onClick.AddListener(OnContinueClicked);
         if (messageText != null) messageText.text = "";
+
+        // 武器終極進化的卡片放在商品右邊，商品往左移一點
+        if (panel != null && slotTemplate != null)
+        {
+            RectTransform area = (RectTransform)slotTemplate.transform.parent;
+            area.anchoredPosition += Vector2.left * 190f;
+            evolution = EvolutionCardUI.Create(panel.transform, new Vector2(620f, area.anchoredPosition.y), ShowMessage);
+        }
     }
 
     private void Start()
@@ -94,6 +103,7 @@ public class ShopUI : MonoBehaviour
         if (pauseWhileOpen) Time.timeScale = 0f;
         Sfx.Play("room_clear");
         ShowMessage("");
+        if (evolution != null) evolution.Refresh();
     }
 
     private void HandleClosed()
@@ -134,6 +144,7 @@ public class ShopUI : MonoBehaviour
             slots[i].Bind(i, offer, OnBuyClicked, gold >= offer.price, stacks);
         }
 
+        if (evolution != null) evolution.Refresh();
         if (rerollButtonText != null) rerollButtonText.text = "REROLL (" + shop.RerollCost + " G)";
         if (rerollButton != null) rerollButton.interactable = gold >= shop.RerollCost;
     }

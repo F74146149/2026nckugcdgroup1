@@ -32,6 +32,19 @@ public enum WeaponFinisher
     ChainCircles, // 連環法陣：中間一個大的，周圍接連再炸 4 個（法器）
 }
 
+/// <summary>終極進化後按 R 放的大招（招式寫在 Ultimates/UltimateMoves.cs）</summary>
+public enum WeaponUltimate
+{
+    None,
+    BladesOfRa,       // 太陽神之劍：光劍如雨落下，最後一把巨劍（刀，大範圍）
+    TombBreaker,      // 碎墓：跳起來砸地，一圈一圈噴出光柱（重型刀，大範圍）
+    AnubisExecution,  // 死神處決：消失，瞬間砍單一目標十幾刀（快速刀，單體）
+    WingsOfHorus,     // 荷魯斯之翼：展開翅膀，巨大光劍往前劈下（蓄力刀，前方長條）
+    RainOfNeith,      // 戰神箭雨：滑鼠的位置落下大量光箭（弓，大範圍）
+    WadjetsFang,      // 眼鏡蛇之牙：持續的毒液光束，跟著滑鼠轉（弩，前方長條）
+    FallingSun,       // 墜日：太陽砸在滑鼠的位置（法器，大範圍）
+}
+
 [CreateAssetMenu(fileName ="New Weapon", menuName = "Weapon/Weapon Data")]
 public class WeaponData : ScriptableObject
 {
@@ -98,6 +111,17 @@ public class WeaponData : ScriptableObject
     [Min(0f)] [SerializeField] private float staminaCost = 5f;
     [Tooltip("每次攻擊消耗多少魔力（法器用）")]
     [Min(0f)] [SerializeField] private float manaCost = 0f;
+
+    [Header("Ultimate（終極進化後按 R 放的大招）")]
+    [SerializeField] private WeaponUltimate ultimate = WeaponUltimate.None;
+    [Tooltip("大招的傷害（全部打中的總和大約是這個數字，會再乘攻擊力加成）")]
+    [Min(0f)] [SerializeField] private float ultimateDamage = 500f;
+    [Tooltip("放完之後要等幾秒才能再放")]
+    [Min(1f)] [SerializeField] private float ultimateCooldown = 30f;
+
+    public WeaponUltimate Ultimate => ultimate;
+    public float UltimateDamage => ultimateDamage;
+    public float UltimateCooldown => ultimateCooldown;
 
     public float StaminaCost => staminaCost;
     public float ManaCost => manaCost;

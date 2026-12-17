@@ -19,6 +19,8 @@ MonoBehaviour:
   comboResetDuration: 0.5
   comboInputWindow: 0.15
   weaponLength: 1.2
+  pushDistance: 0.8
+  staggerTime: 0.6
   chargeTime: 0.8
   maxChargeMultiplier: 2.5
   minCharge: 0.3
@@ -38,3 +40,6 @@ MonoBehaviour:
   finisherDamageMultiplier: 2
   staminaCost: 12
   manaCost: 0
+  ultimate: 5
+  ultimateDamage: 600
+  ultimateCooldown: 30

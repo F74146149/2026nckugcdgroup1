@@ -18,6 +18,27 @@ public class EnemyBlast : MonoBehaviour
     private float delay;
     private int damage;
     private float timer;
+    private Color blastColor = new Color(1f, 0.45f, 0.15f);
+    private bool pillar;
+
+    /// <summary>爆炸的顏色</summary>
+    public EnemyBlast Tint(Color color) { blastColor = color; return this; }
+
+    /// <summary>爆炸時噴出一道光柱</summary>
+    public EnemyBlast Pillar() { pillar = true; return this; }
+
+    /// <summary>有東西從天上掉下來（圖片在 Resources/Ult，例如 blade）</summary>
+    public EnemyBlast Falling(string sprite, float size, Color color)
+    {
+        const float fall = 0.22f;
+        Vector2 ground = transform.position;
+        FxSprite fx = UltFx.Glow(sprite, ground + Vector2.up * 11f, size, color, fall).Turn(-90f).MoveTo(ground + Vector2.up * size * 0.42f)
+            .Accelerate().Fade(0f, 0.02f).Wait(Mathf.Max(0f, delay - fall));
+        fx.Order(63);
+        // 插在地上，過一下子才消失
+        UltFx.Glow(sprite, ground + Vector2.up * size * 0.42f, size, color, 0.5f).Turn(-90f).Fade(0f, 0.4f).Wait(delay).Order(63);
+        return this;
+    }
 
     public bool HasExploded { get; private set; }
     /// <summary>有沒有打到玩家（測試用）</summary>
@@ -95,15 +116,16 @@ public class EnemyBlast : MonoBehaviour
     private void Explode()
     {
         HasExploded = true;
-        DeathBurst.Spawn(transform.position, WarnColor, 14, 1.2f);
+        Color fire = blastColor;
+        UltFx.Blast(transform.position, radius, fire);
+        if (pillar) UltFx.Glow("pillar", (Vector2)transform.position + Vector2.up * radius * 2f, 1f, fire, 0.45f)
+            .Stretch(new Vector2(radius * 1.8f, radius * 0.4f), new Vector2(radius * 0.6f, radius * 1.05f)).Fade(0f, 0.35f).Order(61);
         Sfx.Play("explode", 0.7f);
 
-        GameObject player = GameObject.FindWithTag("Player");
-        if (player == null) return;
-        // 玩家身體大約半格，所以加一點點
-        if (Vector2.Distance(player.transform.position, transform.position) > radius + 0.3f) return;
-        PlayerController controller = player.GetComponent<PlayerController>();
+        PlayerController controller = EnemyHazard.Player;
         if (controller == null) return;
+        // 玩家身體大約半格，所以加一點點
+        if (Vector2.Distance(controller.transform.position, transform.position) > radius + EnemyHazard.PlayerRadius) return;
         HitPlayer = true;
         controller.TakeDamage_P(damage);
     }

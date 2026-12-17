@@ -33,6 +33,15 @@ public class PlayerController : MonoBehaviour
     /// <summary>現在是不是無敵時間</summary>
     public bool IsInvincible => Time.time < invincibleUntil;
 
+    /// <summary>不能走路（放大招時，組員 E）</summary>
+    public bool MovementLocked { get; set; }
+
+    /// <summary>接下來幾秒無敵（放大招時，組員 E）</summary>
+    public void GrantInvincibility(float seconds)
+    {
+        invincibleUntil = Mathf.Max(invincibleUntil, Time.time + seconds);
+    }
+
     //角色受傷參考
     public void TakeDamage_P(int damage)
     {
@@ -67,7 +76,7 @@ public class PlayerController : MonoBehaviour
         float moveX = Input.GetAxisRaw("Horizontal");
         float moveY = Input.GetAxisRaw("Vertical");
 
-        Vector3 movement = new Vector3(moveX, moveY, 0f);
+        Vector3 movement = MovementLocked ? Vector3.zero : new Vector3(moveX, moveY, 0f);
 
         //如果長度大於 1，就將其歸一化（避免斜角暴衝）
         if (movement.magnitude > 1f)

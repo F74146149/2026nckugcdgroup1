@@ -44,18 +44,24 @@ public class GameManager : MonoBehaviour
     [Header("難度曲線（每多一間房間）")]
     [Tooltip("敵人血量每間 +多少（0.15 = 每間 +15%，第 11 間是 2.5 倍）")]
     [Min(0f)] [SerializeField] private float healthPerRoom = 0.15f;
+    [Tooltip("血量每間再乘多少（0.09 = 再 x1.09）。會越滾越大，才追得上玩家後期買的一堆能力。\n例：第 5 間約 2.3 倍、第 10 間約 5 倍、第 15 間約 10 倍")]
+    [Min(0f)] [SerializeField] private float healthGrowth = 0.09f;
     [Tooltip("敵人移動速度每間 +多少（0.03 = +3%）")]
     [Min(0f)] [SerializeField] private float speedPerRoom = 0.03f;
     [Tooltip("移動速度最多幾倍（太快會躲不掉）")]
     [Min(1f)] [SerializeField] private float maxSpeedMultiplier = 1.6f;
-    [Tooltip("每波敵人數量每間 +多少（0.08 = +8%，一樣不超過 WaveManager 的上限）")]
-    [Min(0f)] [SerializeField] private float enemyCountPerRoom = 0.08f;
+    [Tooltip("敵人攻擊頻率每間 +多少（0.03 = +3%）")]
+    [Min(0f)] [SerializeField] private float attackRatePerRoom = 0.03f;
+    [Tooltip("攻擊頻率最多幾倍")]
+    [Min(1f)] [SerializeField] private float maxAttackRate = 1.6f;
+    [Tooltip("每波敵人數量每間 +多少（0.13 = +13%，一樣不超過 WaveManager 的上限）")]
+    [Min(0f)] [SerializeField] private float enemyCountPerRoom = 0.13f;
     [Tooltip("每幾間房間多一波（0 = 不加）")]
-    [Min(0)] [SerializeField] private int extraWaveEveryRooms = 4;
+    [Min(0)] [SerializeField] private int extraWaveEveryRooms = 5;
     [Tooltip("一間最多幾波")]
-    [Min(1)] [SerializeField] private int maxWaves = 6;
+    [Min(1)] [SerializeField] private int maxWaves = 4;
     [Tooltip("每幾間房間，敵人攻擊多扣 1 格（0 = 不加）")]
-    [Min(0)] [SerializeField] private int extraDamageEveryRooms = 8;
+    [Min(0)] [SerializeField] private int extraDamageEveryRooms = 6;
     [Tooltip("敵人掉的金幣每間 +多少（0.1 = +10%，讓商店變貴時也買得起）")]
     [Min(0f)] [SerializeField] private float goldPerRoom = 0.1f;
 
@@ -84,6 +90,7 @@ public class GameManager : MonoBehaviour
     private ShopManager subscribedShop;
     private bool subscribedWaves;
     private bool bossSpawnedThisRoom;
+    private bool clearedDuringUltimate;
     private GameObject currentBoss;
     private readonly List<GameObject> bossBag = new List<GameObject>();   // 這一輪還沒出現過的 Boss
 
@@ -94,6 +101,13 @@ public class GameManager : MonoBehaviour
 
     private void Update()
     {
+        // 最後一隻是被大招打死的：等大招演完才開商店
+        if (clearedDuringUltimate && !UltimateController.IsBusy)
+        {
+            clearedDuringUltimate = false;
+            AfterRoomCleared();
+        }
+
         // Boss 被打倒（死掉時會把自己刪掉）
         if (BossFightActive && (currentBoss == null || !currentBoss.activeInHierarchy))
         {
@@ -122,6 +136,7 @@ public class GameManager : MonoBehaviour
         Subscribe();
         CurrentRoom = 0;
         waitingForShop = false;
+        clearedDuringUltimate = false;
         BossFightActive = false;
         if (currentBoss != null) Destroy(currentBoss);
         bossBag.Clear();
@@ -143,8 +158,9 @@ public class GameManager : MonoBehaviour
         return new RoomDifficulty
         {
             room = room,
-            healthMultiplier = 1f + healthPerRoom * steps,
+            healthMultiplier = (1f + healthPerRoom * steps) * Mathf.Pow(1f + healthGrowth, steps),
             speedMultiplier = Mathf.Min(maxSpeedMultiplier, 1f + speedPerRoom * steps),
+            attackRate = Mathf.Min(maxAttackRate, 1f + attackRatePerRoom * steps),
             countMultiplier = 1f + enemyCountPerRoom * steps,
             goldMultiplier = 1f + goldPerRoom * steps,
             extraDamage = extraDamageEveryRooms > 0 ? steps / extraDamageEveryRooms : 0,
@@ -201,6 +217,12 @@ public class GameManager : MonoBehaviour
     // 這間打完了：一般模式的最後一間 → 勝利；其他 → 開商店，按 Continue 進下一間
     private void AfterRoomCleared()
     {
+        if (UltimateController.IsBusy)
+        {
+            clearedDuringUltimate = true;
+            return;
+        }
+
         if (!endless && CurrentRoom >= roomsToWin)
         {
             Victory();

@@ -22,7 +22,7 @@ public class SkillController : MonoBehaviour
             cooldownTimer -= Time.deltaTime;
         }
 
-        if(Input.GetKeyDown(KeyCode.E) && !isGunMode && cooldownTimer <= 0f)
+        if(Input.GetKeyDown(KeyCode.E) && !isGunMode && cooldownTimer <= 0f && !UltimateController.IsBusy)
         {
             SwitchToGun();
         }

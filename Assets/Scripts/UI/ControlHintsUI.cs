@@ -69,6 +69,7 @@ public class ControlHintsUI : MonoBehaviour
         // 從下往上排
         Add("Esc", "Pause", () => Input.GetKeyDown(KeyCode.Escape));
         Add("F", "Pick up a weapon", () => pickedUp);
+        Add("R", "Ultimate (evolve in the shop)", () => UltimateController.IsBusy);
         Add("E", "Magic gun (one shot)", () => skill != null && skill.IsGunMode);
         Add("Left Click", "Attack", () => Input.GetMouseButtonUp(0) && Time.timeScale > 0f);
         Add("W A S D", "Move", () => Input.GetAxisRaw("Horizontal") != 0f || Input.GetAxisRaw("Vertical") != 0f);
@@ -142,7 +143,8 @@ public class ControlHintsUI : MonoBehaviour
         string cost = weapon.ManaCost > 0f ? weapon.ManaCost.ToString("0") + " mana" : weapon.StaminaCost.ToString("0") + " stamina";
         string finisher = FinisherName(weapon.Finisher);
         return "<color=#EDC259><b>" + weapon.WeaponName + "</b></color>   " + how + "   <color=#B8B0A0>(" + cost + ")</color>" +
-               (finisher != "" ? "\n<size=24>After " + weapon.FinisherAfter + " attacks: " + finisher + "</size>" : "");
+               (finisher != "" ? "\n<size=24>After " + weapon.FinisherAfter + " attacks: " + finisher + "</size>" : "") +
+               (WeaponEvolution.IsEvolved(weapon) ? "<size=24>    <color=#FFD45A>[R] " + WeaponEvolution.NameOf(weapon.Ultimate) + "</color></size>" : "");
     }
 
     private static string FinisherName(WeaponFinisher finisher)

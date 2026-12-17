@@ -171,6 +171,29 @@ WeaponData 的 **Combo** 欄位：連續攻擊 **Finisher After** 下之後，**
 
 想做新的特殊攻擊：在 `WeaponFinisher` 加一個名字，再到 `SwordController` 的 `FireMeleeFinisher()`（揮砍類）或射擊、施放那幾段加上效果。
 
+### 終極進化和大招（R 鍵，組員 E）
+
+商店最右邊的卡片花 **1000 G** 讓**手上這把武器**終極進化，之後拿著它按 **R** 放大招。
+每一種武器要分開買；同一局裡換武器再換回來還是進化過的；重新開始一局就沒有了。
+
+| 武器 | 大招 | 效果 | 傷害 | 冷卻 |
+|---|---|---|---|---|
+| 劍 | Blades of Ra | 光劍雨砸在附近每隻敵人身上，最後一把巨劍落地 | 560 | 30 秒 |
+| 斧頭 | Tomb Breaker | 跳起來砸地，大範圍地裂 | 600 | 28 秒 |
+| 匕首 | Anubis Execution | **單體**：瞬移連斬一隻敵人，最後一擊處決。附近沒有敵人不能放（不會浪費冷卻） | 1200 | 24 秒 |
+| 蓄力刀 | Wings of Horus | 張開翅膀，舉起巨大的光劍往前劈下（前方一長條） | 1100 | 26 秒 |
+| 弓 | Rain of Neith | 滑鼠位置下大範圍箭雨，最後一支巨箭 | 600 | 30 秒 |
+| 弩 | Wadjet's Fang | **單體高輸出**：持續光束，跟著滑鼠慢慢轉，貫穿一直線 | 1200 | 26 秒 |
+| 法杖 | Falling Sun | 滑鼠位置掉下一顆太陽，地上繼續燃燒 | 700 | 34 秒 |
+
+- 傷害會再乘上攻擊力被動，也會爆擊。放大招時玩家不會受傷、不能移動，周圍變成慢動作。
+- 哪一招、傷害、冷卻在 WeaponData 的 **Ultimate** 欄位；名字、說明、顏色和價格在 `WeaponEvolution`。
+- 用大招打死最後一隻敵人時，會等大招放完才開商店。
+- 程式在 `Assets/Scripts/Ultimates`：`UltimateController`（按鍵、冷卻）、`UltimateMoves`（7 招的動作）、
+  `UltHit`（算傷害）、`UltScreen`（變暗、閃光、鏡頭拉遠）、`WeaponEvolution`（哪些武器進化了）。
+- 圖片在 `Assets/Resources/Ult`、音效是 `Assets/Resources/Audio` 裡 `ult_` 開頭的檔案，用一樣的檔名蓋掉就能換。
+- 別的程式想知道大招放完沒：`UltimateController.IsBusy`。
+
 ---
 
 ## 組員 C（敵人）
@@ -182,6 +205,8 @@ WeaponData 的 **Combo** 欄位：連續攻擊 **Finisher After** 下之後，**
 | `Enemy(Melee)` | 看到玩家（10 格內）就追，沒看到就在附近亂走 | 靠近 1 格 → 變紅蓄力 0.4 秒 → 砍，隔 0.6 秒再來 |
 | `Enemy(Contact)` | 看到玩家（10 格內）就高速衝過去 | 身上的 `EnemyContactDamage` 判定框碰到就扣 |
 | `Enemy(Range)` | 看到玩家（12 格內）就靠近到 4 格 | 蓄力後射出 `EnemyProjectile`，隔 0.9 秒再射 |
+
+越後面的房間，蓄力和間隔也會越短（難度曲線的「攻擊速度」）。
 
 想調整：Prefab 的 **Detection Range**（幾格內會發現玩家）和 **Attack Cooldown**（兩次攻擊隔幾秒）。
 
@@ -195,19 +220,21 @@ WeaponData 的 **Combo** 欄位：連續攻擊 **Finisher After** 下之後，**
 
 ### Boss
 
-SampleScene 裡的 `Boss`（黃色、1.5 倍大的 `Enemy(Melee)`，血量 300、打一下扣 **1 格**、掉 30 金幣），
-頭上有 `BossHealthBar` 血條。它是**範本，一直藏著**：每到 Boss 房間（第 5、10、15… 間），GameManager 複製一隻出來，
-也會套用那間的難度（第 5 間血量 480）。`BossHealthBar` 的 Slider 連結不見時，會自己找 Boss 底下的 Slider。
+每到 Boss 房間（第 5、10、15… 間），小怪打完後 GameManager 複製一隻 Boss 出來，並套用那間的難度。
+每次隨機挑一隻，全部出現過一輪才會重複。畫面上方有大血條（`BossBarUI`），打倒掉 150 金幣（再乘那間的倍率）。
 
-其他 3 隻在 `Assets/GameObject/Bosses`，放在 GameManager 的 **Extra Bosses**。每次隨機挑一隻，全部出現過一輪才會重複。
+| Boss | 基本血量 | 第 5 間的血量 | 招式（每次隨機，不會一直重複） |
+|---|---|---|---|
+| `Boss`（陵墓守衛，SampleScene 裡，一直藏著的範本） | 3600 | 8131 | 三連斬、跳砍、劍雨、十字光束、震波（階段 2） |
+| `Boss_ApisBull`（公牛） | 3500 | 7905 | 衝撞（**撞到牆會暈 1.2 秒**）、踩踏、地裂、落石、震波 |
+| `Boss_AnubisHunter`（獵人） | 3000 | 6776 | 連射、環射、箭雨、追魂箭、審判光束、十字光陣與旋轉彈幕（階段 2） |
+| `Boss_SoulPriest`（祭司） | 3000 | 6776 | 召喚小怪（最多 5 隻）、詛咒、靈彈、怨靈、墓環、邪眼光束（階段 2）、玩家靠近就瞬移 |
 
-| Boss | 血量 | 攻擊方式 |
-|---|---|---|
-| `Boss_ApisBull`（近戰） | 320 | 紅線瞄準後衝撞，**撞到牆會暈 1.2 秒**；貼太近會踩地板 |
-| `Boss_AnubisHunter`（遠距） | 260 | 保持距離，扇形射箭、連射、在玩家腳下放箭雨（紅圈） |
-| `Boss_SoulPriest`（召喚） | 260 | 召喚小怪（最多 5 隻）、一圈子彈、玩家靠近就瞬移 |
+**三個階段**：血量剩 66%、33% 時換階段，走得更快、休息更短、每招更多下。
+**紅色**區域是馬上會受傷的地方，震波的**綠色**缺口是安全的。
 
-血量剩一半以下會變兇。做新的 Boss：寫一個繼承 `BossBase` 的程式，在 `Act()` 裡寫「一輪攻擊」，
+後面 3 隻在 `Assets/GameObject/Bosses`，放在 GameManager 的 **Extra Bosses**。
+做新的 Boss：寫一個繼承 `BossBase` 的程式，在 `Act()` 裡寫「一輪攻擊」（紅圈、光束、扇形、震波可以直接用 `EnemyHazard`），
 再複製其中一個 Prefab、換成新的程式、拖進 Extra Bosses。這種 Boss 會把 `EnemyController` 的 **External Control** 打開，
 C 的移動和攻擊就不會執行，但血量、受傷、掉金幣還是用 C 的。
 
@@ -233,11 +260,12 @@ GameManager 的 **Endless** 關掉就變回一般模式：打完 Rooms To Win �
 
 | 每多一間房間 | 預設 | 第 5 間 | 第 10 間 | 第 20 間 |
 |---|---|---|---|---|
-| 敵人血量 | +15% | ×1.6 | ×2.35 | ×3.85 |
+| 敵人血量 | +15%，再乘 1.09（越後面加越快） | ×2.3 | ×5.1 | ×19.8 |
 | 移動速度 | +3%（最多 1.6 倍） | ×1.12 | ×1.27 | ×1.57 |
-| 每波數量 | +8%（一樣不超過 24 隻） | ×1.32 | ×1.72 | ×2.52 |
-| 波數 | 每 4 間 +1 波（最多 6 波） | 4 波 | 5 波 | 6 波 |
-| 敵人傷害 | 每 8 間 +1 格 | 1 格 | 2 格 | 3 格 |
+| 攻擊速度 | +3%（最多 1.6 倍） | ×1.12 | ×1.27 | ×1.57 |
+| 每波數量 | +13%（不超過 40 隻） | ×1.52 | ×2.17 | ×3.47 |
+| 波數 | 一開始 2 波，每 5 間 +1 波（最多 4 波） | 2 波 | 3 波 | 4 波 |
+| 敵人傷害 | 每 6 間 +1 格 | 1 格 | 2 格 | 4 格 |
 | 掉的金幣 | +10%（商店每間也貴 25%） | ×1.4 | ×1.9 | ×2.9 |
 
 難度由 GameManager 算成 `RoomDifficulty`，交給 `WaveManager.StartWaves(difficulty)`，生敵人時用 `difficulty.ApplyTo(enemy)` 套上去。
@@ -245,7 +273,7 @@ GameManager 的 **Endless** 關掉就變回一般模式：打完 Rooms To Win �
 | 程式 | 做什麼 | Inspector 可以調的 |
 |---|---|---|
 | `GameManager` | 整局流程：開局、開商店、換房間、Boss 房間放出 Boss、難度曲線。Boss 出現在離玩家至少 5 格的地板上；畫面上方顯示「Room 7    Wave 2 / 4」或「BOSS」 | **Endless**、Rooms To Win（一般模式幾間算贏）、Price Increase Per Room、**Boss**（範本）、Boss Spawn Distance、**Boss Every Rooms**（5）、難度曲線各數值 |
-| `WaveManager` | 一波清完才生下一波；敵人放在它底下，用「還剩幾隻」判斷打完沒。每波數量跟地圖大小成正比：地板格數 ÷ 100（四捨五入），最少 4 隻、最多 24 隻（最小的地圖約 4 隻，最大的約 22 隻）；從 Enemy Prefabs 清單**全部**隨機挑 | Enemy Prefabs、Waves、Time Between Waves、Tiles Per Enemy（100）、Min / Max Enemies Per Wave（4 / 24）、Safe Radius |
+| `WaveManager` | 一波清完才生下一波；敵人放在它底下，用「還剩幾隻」判斷打完沒。每波數量跟地圖大小成正比：地板格數 ÷ 100（四捨五入），最少 4 隻（最小的地圖約 4 隻，最大的約 22 隻），再乘難度，最多 40 隻；從 Enemy Prefabs 清單**全部**隨機挑 | Enemy Prefabs、Waves、Time Between Waves、Tiles Per Enemy（100）、Min / Max Enemies Per Wave（4 / 40）、Safe Radius |
 | `RoomManager` | 生成地圖；換房間時會先清掉舊地圖；把哪幾格是牆或石頭告訴 `EnemyPath`（敵人繞路用）。加新的障礙物時，要在 `GenerateMap()` 的 `blocked` 那一行也算進去 | 地板、牆、石頭、水的 prefab、**Merge Floor**（地板合併成一塊，比較不卡；圖片會用重複拼貼的方式鋪滿，可以用有花紋的圖） |
 | `water.prefab` | 水可以走過去，但在裡面速度 × 0.5（`SlowZone`） | SlowZone 的 Speed Multiplier |
 | `EnemyCountManager` | 只記數量，**不再暫停遊戲** | |

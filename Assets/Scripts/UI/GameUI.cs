@@ -6,6 +6,8 @@ using UnityEngine;
 ///   ResourceBarsUI   魔力、體力條（左上角）
 ///   EnemyIndicatorUI 剩幾隻敵人、畫面外敵人的箭頭
 ///   ControlHintsUI   操作提示、武器說明
+///   BossBarUI        Boss 的大血條（畫面上方）
+///   UltimateUI       大招圖示（右下角）、放大招時的招式名稱
 ///   BannerUI         「ROOM 3」「Boss 名字」的大字
 ///   GroundWeaponLabels 地上武器的名字、「[F]」提示
 ///   PauseMenu        Esc 暫停選單
@@ -27,6 +29,8 @@ public class GameUI : MonoBehaviour
         ui.AddPart<ResourceBarsUI>("Resource Bars");
         ui.AddPart<EnemyIndicatorUI>("Enemy Indicator");
         ui.AddPart<ControlHintsUI>("Control Hints");
+        ui.AddPart<BossBarUI>("Boss Bar");
+        ui.AddPart<UltimateUI>("Ultimate");
         ui.AddPart<BannerUI>("Banner");
         canvas.gameObject.AddComponent<GroundWeaponLabels>();
         new GameObject("PauseMenu (auto)").AddComponent<PauseMenu>();

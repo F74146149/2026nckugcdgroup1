@@ -16,12 +16,13 @@ public static class HitEffects
     public static float EnemyWhiteTime = 0.08f;
     public static Color PlayerFlashColor = new Color(1f, 0.25f, 0.25f);
 
-    public static void EnemyHit(GameObject enemy, float damage, bool isCrit)
+    /// <param name="scatter">數字散開多遠（大招連續打很多下時才不會全部疊在一起）</param>
+    public static void EnemyHit(GameObject enemy, float damage, bool isCrit, float scatter = 0f)
     {
         if (enemy == null) return;
 
         HitFlash.FlashWhite(enemy, EnemyWhiteTime);
-        DamagePopup.Spawn(enemy.transform.position + Vector3.up * 0.6f, damage, isCrit);
+        DamagePopup.Spawn(enemy.transform.position + Vector3.up * 0.6f + (Vector3)(Random.insideUnitCircle * scatter), damage, isCrit);
 
         Sfx.Play(isCrit ? "crit" : "hit", 0.8f);
         if (isCrit)
