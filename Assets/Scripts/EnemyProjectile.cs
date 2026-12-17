@@ -12,18 +12,6 @@ public class EnemyProjectile : MonoBehaviour
         Destroy(gameObject, 3f);
     }
 
-    /// <summary>被玩家的近戰武器砍掉（組員 E）</summary>
-    public void CutDown()
-    {
-        Cuts++;
-        DeathBurst.Spawn(transform.position, new Color(1f, 0.6f, 0.3f), 5, 0.5f);
-        Sfx.Play("hit", 0.4f);
-        Destroy(gameObject);
-    }
-
-    /// <summary>砍掉過幾顆（測試用）</summary>
-    public static int Cuts { get; private set; }
-
     private void OnTriggerEnter2D(Collider2D other)
     {
         if (other.GetComponentInParent<EnemyController>() != null)

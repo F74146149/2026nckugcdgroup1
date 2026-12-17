@@ -110,7 +110,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyController
   player: {fileID: 0}
   EnemySpeed: 2
-  detectionRange: 5
+  detectionRange: 10
   wanderRadius: 2
   wanderSpeed: 1
   waitTime: 2
@@ -118,7 +118,7 @@ MonoBehaviour:
   contactDamage: 1
   attackRange: 1
   windupTime: 0.4
-  attackCooldown: 1
+  attackCooldown: 0.6
   wallLayers:
     serializedVersion: 2
     m_Bits: 0

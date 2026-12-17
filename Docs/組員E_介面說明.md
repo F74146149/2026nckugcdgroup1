@@ -125,14 +125,13 @@ WeaponData 多了 **Attack Type**，`SwordController` 依照它決定怎麼攻�
 
 | 武器 | 推開（Push Distance） | 站不穩（Stagger Time） |
 |---|---|---|
-| 匕首 | 0.4 格 | 0.45 秒 |
-| 劍 | 0.7 格 | 0.6 秒 |
-| 斧頭 | 1 格 | 0.9 秒 |
-| 蓄力刀 | 1.4 格 | 1.2 秒 |
+| 匕首 | 0.4 格 | 0.2 秒 |
+| 劍 | 0.7 格 | 0.3 秒 |
+| 斧頭 | 1 格 | 0.45 秒 |
+| 蓄力刀 | 1.4 格 | 0.6 秒 |
 
 - **站不穩**的敵人不會動、不會攻擊，碰到玩家也不會扣血（`EnemyController.IsStaggered`）。Boss 不受影響。
 - 推開的距離不要設太遠，不然連擊的下一刀會打不到（以前是 2.5 格，所以常常揮空）。
-- 揮刀掃到的**敵人子彈會被砍掉**（`EnemyProjectile.CutDown()`）。
 
 ### 體力和魔力（`PlayerResources`）
 
@@ -140,7 +139,7 @@ WeaponData 多了 **Attack Type**，`SwordController` 依照它決定怎麼攻�
 
 | 武器 | 一次扣 |
 |---|---|
-| 匕首 / 劍 / 斧頭 / 蓄力刀 | 體力 2 / 4 / 8 / 10 |
+| 匕首 / 劍 / 斧頭 / 蓄力刀 | 體力 4 / 7 / 14 / 18 |
 | 弩 / 弓 | 體力 10 / 12 |
 | 法杖 | **魔力 25** |
 | E 鍵的槍 | 不用 |
@@ -180,9 +179,11 @@ WeaponData 的 **Combo** 欄位：連續攻擊 **Finisher After** 下之後，**
 
 | Prefab | 行為 | 怎麼打玩家 |
 |---|---|---|
-| `Enemy(Melee)` | 看到玩家（5 格內）就追，沒看到就在附近亂走 | 靠近 1 格 → 變紅蓄力 0.4 秒 → 砍 |
-| `Enemy(Contact)` | 看到玩家就高速衝過去 | 身上的 `EnemyContactDamage` 判定框碰到就扣 |
-| `Enemy(Range)` | 看到玩家（7 格內）就靠近到 4 格 | 蓄力後射出 `EnemyProjectile` |
+| `Enemy(Melee)` | 看到玩家（10 格內）就追，沒看到就在附近亂走 | 靠近 1 格 → 變紅蓄力 0.4 秒 → 砍，隔 0.6 秒再來 |
+| `Enemy(Contact)` | 看到玩家（10 格內）就高速衝過去 | 身上的 `EnemyContactDamage` 判定框碰到就扣 |
+| `Enemy(Range)` | 看到玩家（12 格內）就靠近到 4 格 | 蓄力後射出 `EnemyProjectile`，隔 0.9 秒再射 |
+
+想調整：Prefab 的 **Detection Range**（幾格內會發現玩家）和 **Attack Cooldown**（兩次攻擊隔幾秒）。
 
 - **傷害一律用「格」**：`Contact Damage`、`EnemyContactDamage` 的 Damage、子彈傷害都是 **1**（玩家只有 3 格血）。
 - 死掉掉 **Gold Drop** 枚金幣（自動套用掠奪加成），同一幀被打兩次也只會死一次。

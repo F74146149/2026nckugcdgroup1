@@ -1016,11 +1016,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 600365848970909418, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
       propertyPath: attackCooldown
-      value: 1.5
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 600365848970909418, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
       propertyPath: detectionRange
-      value: 7
+      value: 16
       objectReference: {fileID: 0}
     - target: {fileID: 712427349898531445, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
       propertyPath: m_Sprite

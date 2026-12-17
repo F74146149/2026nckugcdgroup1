@@ -36,7 +36,7 @@ MonoBehaviour:
   comboInputWindow: 0.15
   weaponLength: 1.8
   pushDistance: 0.4
-  staggerTime: 0.45
+  staggerTime: 0.2
   chargeTime: 0.8
   maxChargeMultiplier: 2.5
   minCharge: 0.25
@@ -54,5 +54,5 @@ MonoBehaviour:
   finisherAfter: 5
   finisherKeepTime: 2
   finisherDamageMultiplier: 1
-  staminaCost: 2
+  staminaCost: 4
   manaCost: 0
