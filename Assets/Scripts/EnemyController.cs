@@ -37,6 +37,8 @@ public class EnemyController : MonoBehaviour
     // 有自己攻擊方式的 Boss（組員 E 的 BossBase）會打開：移動和攻擊交給它，這裡只管血量、受傷、死亡
     [System.NonSerialized] public bool externalControl;
 
+    private const float ShotHalfSize = 0.25f;   // 子彈一半寬
+
     private Rigidbody2D rb;
     private SpriteRenderer sprite;
     private EnemyCountManager gameManager;
@@ -54,6 +56,7 @@ public class EnemyController : MonoBehaviour
     private bool isDead;
     private Coroutine attackRoutine;
     private Color originalColor;
+    private float halfSize = 0.4f;   // 身體一半寬，繞路時用來判斷過不過得去
 
     private void Awake()
     {
@@ -75,6 +78,7 @@ public class EnemyController : MonoBehaviour
                 player = target.transform;
         }
 
+        halfSize = EnemyPath.HalfSize(this);
         gameManager = FindFirstObjectByType<EnemyCountManager>();
         spawnPosition = rb.position;
         ChooseWanderTarget();
@@ -126,20 +130,31 @@ public class EnemyController : MonoBehaviour
 
         if (useContactAttack)
         {
-            MoveTowards(player.position, EnemySpeed * Time.fixedDeltaTime);
+            Chase(EnemySpeed * Time.fixedDeltaTime);
             return;
         }
 
-        if (distance <= attackRange + 0.01f)
+        // 遠程敵人跟玩家中間有石頭時射不到，要繞到看得到玩家的地方才停下來射
+        bool canHit = projectilePrefab == null ||
+            EnemyPath.IsClear(rb.position, player.position, ShotHalfSize);
+
+        if (distance <= attackRange + 0.01f && canHit)
         {
             if (Time.time >= nextAttackTime)
                 attackRoutine = StartCoroutine(MeleeAttack());
             return;
         }
 
-        float step = Mathf.Min(
-            EnemySpeed * Time.fixedDeltaTime, distance - attackRange);
-        MoveTowards(player.position, step);
+        float step = EnemySpeed * Time.fixedDeltaTime;
+        if (canHit)
+            step = Mathf.Min(step, distance - attackRange);
+        Chase(step);
+    }
+
+    // 朝玩家走，被石頭擋住就繞過去（組員 E 的 EnemyPath）
+    private void Chase(float step)
+    {
+        MoveTowards(EnemyPath.Next(rb.position, player.position, halfSize), step);
     }
 
     private void Wander()
@@ -162,7 +177,17 @@ public class EnemyController : MonoBehaviour
 
     private void ChooseWanderTarget()
     {
-        wanderTarget = spawnPosition + Random.insideUnitCircle * wanderRadius;
+        // 挑一個直直走得到的地方，才不會一直頂著石頭
+        for (int i = 0; i < 8; i++)
+        {
+            wanderTarget = spawnPosition + Random.insideUnitCircle * wanderRadius;
+            if (EnemyPath.IsClear(rb.position, wanderTarget, halfSize))
+                return;
+        }
+
+        // 追玩家追到別的地方、回不去了：改在現在的位置附近走
+        spawnPosition = rb.position;
+        wanderTarget = rb.position;
     }
 
     private void MoveTowards(Vector2 target, float step)

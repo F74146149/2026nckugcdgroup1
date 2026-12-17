@@ -45,6 +45,20 @@ public abstract class BossBase : MonoBehaviour
 
     protected Vector2 ToPlayer => player != null ? (Vector2)player.position - rb.position : Vector2.right;
 
+    /// <summary>走向玩家的方向：中間有石頭就繞過去</summary>
+    protected Vector2 PathToPlayer
+    {
+        get
+        {
+            if (player == null) return Vector2.right;
+            Vector2 to = EnemyPath.Next(rb.position, player.position, EnemyPath.HalfSize(this)) - rb.position;
+            return to.sqrMagnitude > 0.0001f ? to.normalized : ToPlayer.normalized;
+        }
+    }
+
+    /// <summary>中間沒有石頭，打得到玩家</summary>
+    protected bool CanSeePlayer => player == null || EnemyPath.IsClear(rb.position, player.position, 0.25f);
+
     /// <summary>做了幾輪攻擊（測試用）</summary>
     public int RoundsDone { get; private set; }
 
@@ -93,7 +107,7 @@ public abstract class BossBase : MonoBehaviour
         while (t < seconds)
         {
             Vector2 to = ToPlayer;
-            velocity = to.magnitude > stopDistance ? to.normalized * moveSpeed : Vector2.zero;
+            velocity = to.magnitude > stopDistance || !CanSeePlayer ? PathToPlayer * moveSpeed : Vector2.zero;
             t += Time.deltaTime;
             yield return null;
         }
@@ -116,6 +130,8 @@ public abstract class BossBase : MonoBehaviour
 
     protected Vector2 StrafeVelocity(float keepDistance, float side)
     {
+        if (!CanSeePlayer) return PathToPlayer * moveSpeed;   // 躲在石頭後面：先繞出來
+
         Vector2 to = ToPlayer;
         Vector2 dir = to.sqrMagnitude > 0.01f ? to.normalized : Vector2.right;
         float gap = Mathf.Clamp(to.magnitude - keepDistance, -1f, 1f);          // 太遠就靠近，太近就後退

@@ -42,12 +42,15 @@ public class RoomManager : MonoBehaviour
 
         if (mergeFloor) PlaceMergedFloor();
 
+        // 告訴敵人哪幾格走不過去，牠們才會繞路（組員 E 的 EnemyPath）
+        bool[,] blocked = new bool[map_width, map_height];
         for (int x = 0; x < map_width; x++)
         {
             for (int y = 0; y < map_height; y++)
             {
                 bool isBorder = x == 0 || x == map_width - 1 || y == 0 || y == map_height - 1;
                 GameObject prefab;
+                blocked[x, y] = isBorder || terrain[x, y] == rock;
 
                 if (isBorder)
                 {
@@ -68,6 +71,7 @@ public class RoomManager : MonoBehaviour
                 Instantiate(prefab, position, Quaternion.identity, transform);
             }
         }
+        EnemyPath.SetMap(blocked, new Vector2(startX, startY));
     }
 
     // 用一塊放大的地板鋪滿牆裡面（放在最後面，石頭和水才會蓋在上面）
@@ -94,9 +98,15 @@ public class RoomManager : MonoBehaviour
         return enemySpawnPoints.ToArray();
     }
 
+    private void OnDestroy()
+    {
+        EnemyPath.ClearMap();   // 換場景後不要用到舊的地圖
+    }
+
     /// <summary>刪掉目前的地圖</summary>
     public void ClearMap()
     {
+        EnemyPath.ClearMap();
         foreach (Transform child in transform)
         {
             Destroy(child.gameObject);

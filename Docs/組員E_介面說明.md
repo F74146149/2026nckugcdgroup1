@@ -188,6 +188,8 @@ WeaponData 的 **Combo** 欄位：連續攻擊 **Finisher After** 下之後，**
 - **傷害一律用「格」**：`Contact Damage`、`EnemyContactDamage` 的 Damage、子彈傷害都是 **1**（玩家只有 3 格血）。
 - 死掉掉 **Gold Drop** 枚金幣（自動套用掠奪加成），同一幀被打兩次也只會死一次。
 - 在水裡移動速度 × 0.5。
+- **會繞過石頭**（組員 E 的 `EnemyPath`）：中間沒東西就直直走，被石頭或牆擋住就找最短的路繞過去。遠程敵人被石頭擋住射不到時，會繞到看得到玩家的地方才射。Boss 也會繞（衝撞除外）。
+  自己寫會追玩家的東西：每次移動前問 `EnemyPath.Next(自己的位置, 玩家的位置, 身體一半寬)`，往它回答的點走就好。
 - Layer：玩家在 `Player`、敵人在 `Enemy`，兩者設定成**互相穿過**；衝撞判定框和子彈在 `EnemyAttack`。
 - 程式類別名稱是 `EnemyController`（大寫 C）。槍的子彈程式是 `ProjectileController`（檔名和類別名稱要一樣，Unity 才找得到）。
 
@@ -244,7 +246,7 @@ GameManager 的 **Endless** 關掉就變回一般模式：打完 Rooms To Win �
 |---|---|---|
 | `GameManager` | 整局流程：開局、開商店、換房間、Boss 房間放出 Boss、難度曲線。Boss 出現在離玩家至少 5 格的地板上；畫面上方顯示「Room 7    Wave 2 / 4」或「BOSS」 | **Endless**、Rooms To Win（一般模式幾間算贏）、Price Increase Per Room、**Boss**（範本）、Boss Spawn Distance、**Boss Every Rooms**（5）、難度曲線各數值 |
 | `WaveManager` | 一波清完才生下一波；敵人放在它底下，用「還剩幾隻」判斷打完沒。每波數量跟地圖大小成正比：地板格數 ÷ 100（四捨五入），最少 4 隻、最多 24 隻（最小的地圖約 4 隻，最大的約 22 隻）；從 Enemy Prefabs 清單**全部**隨機挑 | Enemy Prefabs、Waves、Time Between Waves、Tiles Per Enemy（100）、Min / Max Enemies Per Wave（4 / 24）、Safe Radius |
-| `RoomManager` | 生成地圖；換房間時會先清掉舊地圖 | 地板、牆、石頭、水的 prefab、**Merge Floor**（地板合併成一塊，比較不卡；圖片會用重複拼貼的方式鋪滿，可以用有花紋的圖） |
+| `RoomManager` | 生成地圖；換房間時會先清掉舊地圖；把哪幾格是牆或石頭告訴 `EnemyPath`（敵人繞路用）。加新的障礙物時，要在 `GenerateMap()` 的 `blocked` 那一行也算進去 | 地板、牆、石頭、水的 prefab、**Merge Floor**（地板合併成一塊，比較不卡；圖片會用重複拼貼的方式鋪滿，可以用有花紋的圖） |
 | `water.prefab` | 水可以走過去，但在裡面速度 × 0.5（`SlowZone`） | SlowZone 的 Speed Multiplier |
 | `EnemyCountManager` | 只記數量，**不再暫停遊戲** | |
 
@@ -253,6 +255,7 @@ GameManager 的 **Endless** 關掉就變回一般模式：打完 Rooms To Win �
 - 會動的物件，Rigidbody2D 的 **Interpolate** 要設成 **Interpolate**（玩家、敵人、子彈都設好了）。物理每秒只更新 50 次，不開的話鏡頭跟著玩家會一頓一頓的。
 - 一次生很多東西的話，分好幾幀生（WaveManager 每幀最多生 3 隻敵人）。
 - 不要每一幀 `Debug.Log`、`Instantiate`、`GameObject.Find`。
+- **在 Unity 編輯器裡**用電競滑鼠（每秒回報幾千次）快速轉，會一卡就是 0.1 秒，輸出的遊戲不會。`FastMouseFix` 在按 Play 時把多的滑鼠移動丟掉，所以不會卡了（只有 Windows 的編輯器會用到）。想關掉：上方選單 **Tools → 組員E → 快速滑鼠修正**。
 
 **美術圖**：角色、怪物、地板、牆、水的圖都在 `Assets/picture/pixel`（程式畫的像素圖），用一樣的檔名蓋掉就會換圖。
 會走路的角色有 3 張（`_0` 站著、`_1` `_2` 走路），由 `SpriteWalk` 輪流播放。
