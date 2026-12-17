@@ -153,6 +153,15 @@ WeaponData 多了 **Attack Type**，`SwordController` 依照它決定怎麼攻�
 - 想改武器的消耗：改 `Assets/Data` 裡的 WeaponData。想改上限和回復速度：改 RunSystems 上的 `PlayerStats`。
 - 自己寫的攻擊要扣體力：先用 `PlayerResources.Instance.CanUse(weaponData)` 問夠不夠，打出去時再 `Spend(weaponData)`。
 
+### 按住左鍵自動攻擊
+
+按住左鍵不放會一直攻擊（`SwordController.HoldAttack()`），連點也一樣可以：
+
+- 劍、斧頭、匕首：一刀接一刀，Combo 照樣累積。
+- 弩、法杖：冷卻好了就再射一次。
+- 蓄力刀、弓：蓄滿自動放出去，接著再蓄下一次。想早點放就提早放開。
+- 體力用完會先停手，等體力回到大約三成（至少夠打 3 下）再繼續；一滴一滴擠出來打反而比較慢。
+
 ### 武器 Combo（特殊攻擊）
 
 WeaponData 的 **Combo** 欄位：連續攻擊 **Finisher After** 下之後，**下一次**攻擊變成特殊攻擊。
@@ -186,11 +195,13 @@ WeaponData 的 **Combo** 欄位：連續攻擊 **Finisher After** 下之後，**
 | 弩 | Wadjet's Fang | **單體高輸出**：持續光束，跟著滑鼠慢慢轉，貫穿一直線 | 1200 | 26 秒 |
 | 法杖 | Falling Sun | 滑鼠位置掉下一顆太陽，地上繼續燃燒 | 700 | 34 秒 |
 
-- 傷害會再乘上攻擊力被動，也會爆擊。放大招時玩家不會受傷、不能移動，周圍變成慢動作。
+- 傷害會再乘上攻擊力被動，也會爆擊。放大招時玩家不會受傷。**時間不會變慢、鏡頭不會拉遠**。
+- 大部分的大招放的時候可以繼續走；只有斧頭（跳起來）、匕首（瞬移）、蓄力刀（舉劍）那 2～3 秒不能走。
+- 大招可以打穿盾兵的盾牌。
 - 哪一招、傷害、冷卻在 WeaponData 的 **Ultimate** 欄位；名字、說明、顏色和價格在 `WeaponEvolution`。
 - 用大招打死最後一隻敵人時，會等大招放完才開商店。
 - 程式在 `Assets/Scripts/Ultimates`：`UltimateController`（按鍵、冷卻）、`UltimateMoves`（7 招的動作）、
-  `UltHit`（算傷害）、`UltScreen`（變暗、閃光、鏡頭拉遠）、`WeaponEvolution`（哪些武器進化了）。
+  `UltHit`（算傷害）、`UltScreen`（變暗、閃光）、`WeaponEvolution`（哪些武器進化了）。
 - 圖片在 `Assets/Resources/Ult`、音效是 `Assets/Resources/Audio` 裡 `ult_` 開頭的檔案，用一樣的檔名蓋掉就能換。
 - 別的程式想知道大招放完沒：`UltimateController.IsBusy`。
 
@@ -198,17 +209,34 @@ WeaponData 的 **Combo** 欄位：連續攻擊 **Finisher After** 下之後，**
 
 ## 組員 C（敵人）
 
-### 三種敵人（C 的 `EnemyController`，已合併進 `integration`）
+### 八種敵人
 
-| Prefab | 行為 | 怎麼打玩家 |
-|---|---|---|
-| `Enemy(Melee)` | 看到玩家（10 格內）就追，沒看到就在附近亂走 | 靠近 1 格 → 變紅蓄力 0.4 秒 → 砍，隔 0.6 秒再來 |
-| `Enemy(Contact)` | 看到玩家（10 格內）就高速衝過去 | 身上的 `EnemyContactDamage` 判定框碰到就扣 |
-| `Enemy(Range)` | 看到玩家（12 格內）就靠近到 4 格 | 蓄力後射出 `EnemyProjectile`，隔 0.9 秒再射 |
+`EnemyController`（C 的）負責血量、受傷、掉金幣、繞路；**怎麼攻擊**寫在 `Assets/Scripts/Enemies` 裡的小程式，
+每種敵人的 Prefab 上掛一個（都繼承 `EnemyBehaviour`）。沒有掛的話，就用 `EnemyController` 原本的打法。
 
-越後面的房間，蓄力和間隔也會越短（難度曲線的「攻擊速度」）。
+| Prefab | 第幾間開始 | 怎麼打玩家 | 怎麼對付 | 血量 | 金幣 |
+|---|---|---|---|---|---|
+| `Enemy(Melee)` 木乃伊 | 1 | 4 格外就撲過來（紅線是撲的方向），落地再補一爪 | 往旁邊閃 | 130 | 12 |
+| `Enemy(Contact)` 聖甲蟲 | 1 | S 形靠近，抖一下之後高速衝撞；撞完會暈一下 | 閃開後趁牠暈打 | 90 | 12 |
+| `Enemy(Range)` 弓箭手 | 1 | **邊繞圈邊射**，保持 7 格左右，最遠 11 格就開火；越後面一次射越多發（最多 3 發） | 躲石頭後面、貼上去打 | 85 | 14 |
+| `Enemy(Bomber)` 自爆蟲 | 2 | 衝過來，閃爍 0.65 秒後爆炸 | 打退牠會中斷爆炸；**直接打死的話，改成炸旁邊的敵人**，不會炸到玩家 | 45 | 10（自爆不給） |
+| `Enemy(Guard)` 盾兵 | 3 | 舉盾慢慢靠近，正面打不動 | 繞到背後、打破盾牌、趁牠攻擊時打，或用大招 | 130＋盾 | 18 |
+| `Enemy(Brute)` 巨大石像 | 4 | 砸地；太遠就跳過來。死掉分裂成 3 隻小的 | 看到紅圈就離開 | 420 | 40 |
+| `Enemy(Assassin)` 貓刺客 | 6 | 消失後出現在旁邊，沿著紅線斬過來 | 離開紅線 | 95 | 20 |
+| `Enemy(Shaman)` 鷺頭祭司 | 7 | 幫 9 格內的同伴補血；在地上放詛咒圈 | **優先打掉**，打到牠會中斷補血 | 110 | 24 |
 
-想調整：Prefab 的 **Detection Range**（幾格內會發現玩家）和 **Attack Cooldown**（兩次攻擊隔幾秒）。
+- 每種新敵人第一次出現的那間，第 1 波一定會有一隻。出現機率和一波最多幾隻在 `WaveManager.prefab` 的 **Unlocks**。
+- **前幾間比較溫和**（`EnemyBehaviour.Skill`，第 1 間 0.2，每間 +0.16，第 6 間起是 1）：預警比較久、出手間隔比較長、不太會預判玩家往哪裡走。
+- **輪流攻擊**（`TakeTurn()`）：同一時間最多 2 隻近戰加 2 隻遠程一起出手，每 2 間多 1 隻，其他的在旁邊繞。不然一大群同時撲過來會躲不掉。
+- 被打到一次的敵人，不管多遠都會追過來。一直被打的小怪最多站不穩 0.75 秒，之後 1.1 秒內不會再站不穩（不會被連打到不能動）。
+- 用 Prefab 上的 **Attack Cooldown、Windup Time、Detection Range** 調整，或調小程式自己的欄位（例如 `EnemyLunger` 的 Lunge Distance）。
+
+**做一種新敵人：**
+
+1. 寫一個繼承 `EnemyBehaviour` 的程式，在 `Tick(distance)` 裡寫行為。走路用 `enemy.WalkTo(...)`，射子彈用 `enemy.Shoot(...)`，
+   範圍攻擊用 `EnemyBlast.Spawn(...)`，畫紅線用 `ShowLine(...)`。`EnemyLunger` 最短，可以照著改。
+2. 複製一個敵人的 Prefab，把上面的小程式換成新的，換圖片、改血量和金幣。
+3. 拖進 `WaveManager.prefab` 的 **Unlocks**，填第幾間開始出現。
 
 - **傷害一律用「格」**：`Contact Damage`、`EnemyContactDamage` 的 Damage、子彈傷害都是 **1**（玩家只有 3 格血）。
 - 死掉掉 **Gold Drop** 枚金幣（自動套用掠奪加成），同一幀被打兩次也只會死一次。
@@ -221,14 +249,14 @@ WeaponData 的 **Combo** 欄位：連續攻擊 **Finisher After** 下之後，**
 ### Boss
 
 每到 Boss 房間（第 5、10、15… 間），小怪打完後 GameManager 複製一隻 Boss 出來，並套用那間的難度。
-每次隨機挑一隻，全部出現過一輪才會重複。畫面上方有大血條（`BossBarUI`），打倒掉 150 金幣（再乘那間的倍率）。
+每次隨機挑一隻，全部出現過一輪才會重複。畫面上方有大血條（`BossBarUI`），打倒掉 400 金幣（再乘那間的倍率）。
 
 | Boss | 基本血量 | 第 5 間的血量 | 招式（每次隨機，不會一直重複） |
 |---|---|---|---|
-| `Boss`（陵墓守衛，SampleScene 裡，一直藏著的範本） | 3600 | 8131 | 三連斬、跳砍、劍雨、十字光束、震波（階段 2） |
-| `Boss_ApisBull`（公牛） | 3500 | 7905 | 衝撞（**撞到牆會暈 1.2 秒**）、踩踏、地裂、落石、震波 |
-| `Boss_AnubisHunter`（獵人） | 3000 | 6776 | 連射、環射、箭雨、追魂箭、審判光束、十字光陣與旋轉彈幕（階段 2） |
-| `Boss_SoulPriest`（祭司） | 3000 | 6776 | 召喚小怪（最多 5 隻）、詛咒、靈彈、怨靈、墓環、邪眼光束（階段 2）、玩家靠近就瞬移 |
+| `Boss`（陵墓守衛，SampleScene 裡，一直藏著的範本） | 3600 | 10196 | 三連斬、跳砍、劍雨、十字光束、震波（階段 2） |
+| `Boss_ApisBull`（公牛） | 3500 | 9913 | 衝撞（**撞到牆會暈 1.2 秒**）、踩踏、地裂、落石、震波 |
+| `Boss_AnubisHunter`（獵人） | 3000 | 8497 | 連射、環射、箭雨、追魂箭、審判光束、十字光陣與旋轉彈幕（階段 2） |
+| `Boss_SoulPriest`（祭司） | 3000 | 8497 | 召喚小怪（最多 5 隻）、詛咒、靈彈、怨靈、墓環、邪眼光束（階段 2）、玩家靠近就瞬移 |
 
 **三個階段**：血量剩 66%、33% 時換階段，走得更快、休息更短、每招更多下。
 **紅色**區域是馬上會受傷的地方，震波的**綠色**缺口是安全的。
@@ -260,23 +288,41 @@ GameManager 的 **Endless** 關掉就變回一般模式：打完 Rooms To Win �
 
 | 每多一間房間 | 預設 | 第 5 間 | 第 10 間 | 第 20 間 |
 |---|---|---|---|---|
-| 敵人血量 | +15%，再乘 1.09（越後面加越快） | ×2.3 | ×5.1 | ×19.8 |
-| 移動速度 | +3%（最多 1.6 倍） | ×1.12 | ×1.27 | ×1.57 |
+| 敵人血量 | +20%，再乘 1.12（越後面加越快） | ×2.8 | ×7.8 | ×41.3 |
+| 移動速度 | +3%（最多 1.5 倍） | ×1.12 | ×1.27 | ×1.5 |
 | 攻擊速度 | +3%（最多 1.6 倍） | ×1.12 | ×1.27 | ×1.57 |
 | 每波數量 | +13%（不超過 40 隻） | ×1.52 | ×2.17 | ×3.47 |
 | 波數 | 一開始 2 波，每 5 間 +1 波（最多 4 波） | 2 波 | 3 波 | 4 波 |
 | 敵人傷害 | 每 6 間 +1 格 | 1 格 | 2 格 | 4 格 |
 | 掉的金幣 | +10%（商店每間也貴 25%） | ×1.4 | ×1.9 | ×2.9 |
 
+**要調難度，改 `Assets/GameObjects/GameManager.prefab` 的 Inspector**，不要改程式裡的預設值：
+Prefab 已經存了自己的數字，改程式的預設值不會有效果（其他 Prefab 也一樣）。
+
 難度由 GameManager 算成 `RoomDifficulty`，交給 `WaveManager.StartWaves(difficulty)`，生敵人時用 `difficulty.ApplyTo(enemy)` 套上去。
 
 | 程式 | 做什麼 | Inspector 可以調的 |
 |---|---|---|
 | `GameManager` | 整局流程：開局、開商店、換房間、Boss 房間放出 Boss、難度曲線。Boss 出現在離玩家至少 5 格的地板上；畫面上方顯示「Room 7    Wave 2 / 4」或「BOSS」 | **Endless**、Rooms To Win（一般模式幾間算贏）、Price Increase Per Room、**Boss**（範本）、Boss Spawn Distance、**Boss Every Rooms**（5）、難度曲線各數值 |
-| `WaveManager` | 一波清完才生下一波；敵人放在它底下，用「還剩幾隻」判斷打完沒。每波數量跟地圖大小成正比：地板格數 ÷ 100（四捨五入），最少 4 隻（最小的地圖約 4 隻，最大的約 22 隻），再乘難度，最多 40 隻；從 Enemy Prefabs 清單**全部**隨機挑 | Enemy Prefabs、Waves、Time Between Waves、Tiles Per Enemy（100）、Min / Max Enemies Per Wave（4 / 40）、Safe Radius |
-| `RoomManager` | 生成地圖；換房間時會先清掉舊地圖；把哪幾格是牆或石頭告訴 `EnemyPath`（敵人繞路用）。加新的障礙物時，要在 `GenerateMap()` 的 `blocked` 那一行也算進去 | 地板、牆、石頭、水的 prefab、**Merge Floor**（地板合併成一塊，比較不卡；圖片會用重複拼貼的方式鋪滿，可以用有花紋的圖） |
+| `WaveManager` | 一波清完才生下一波；敵人放在它底下，用「還剩幾隻」判斷打完沒。每波數量跟地圖大小成正比：地板格數 ÷ 100（四捨五入），最少 5 隻（最大的地圖約 22 隻），再乘難度，最多 40 隻；從 Enemy Prefabs 和已經解鎖的 Unlocks 裡隨機挑 | Enemy Prefabs、Waves、Time Between Waves、Tiles Per Enemy（100）、Min / Max Enemies Per Wave（5 / 40）、Safe Radius（5）、**Unlocks**（後面才出現的敵人） |
+| `RoomManager` | 生成地圖；換房間時會先清掉舊地圖；把哪幾格是牆或石頭告訴 `EnemyPath`（敵人繞路用）。石頭和水怎麼擺由 `RoomLayout` 決定（見下面「地形」）。加新的障礙物時，要在 `GenerateMap()` 的 `blocked` 那一行也算進去 | 地板、牆、石頭、水的 prefab、**Merge Floor**（地板合併成一塊，比較不卡；圖片會用重複拼貼的方式鋪滿，可以用有花紋的圖） |
 | `water.prefab` | 水可以走過去，但在裡面速度 × 0.5（`SlowZone`） | SlowZone 的 Speed Multiplier |
 | `EnemyCountManager` | 只記數量，**不再暫停遊戲** | |
+
+**地形**（`RoomLayout`，換房間時隨機挑一種，顏色也有 5 種）：
+
+| 種類 | 長什麼樣子 |
+|---|---|
+| Scattered | 原本的：石頭和水隨機散落 |
+| Pillars | 一排一排的柱子，像神殿 |
+| Chambers | 用牆隔成幾個小房間，中間有門 |
+| River | 一條河穿過中間（走進去會變慢） |
+| Courtyard | 中庭，外圍有一圈牆 |
+| Oasis | 好幾個圓形水池，旁邊有石頭 |
+| Arena | Boss 房間專用：空曠，只有幾根柱子可以躲 |
+
+不管哪一種，玩家出生的中間一定是空的，而且**每一塊地板都走得到**（`ConnectEverything` 會把被圍起來的地方打通）。
+做新的地形：在 `Kind` 加一個名字，再到 `Build()` 加一段擺石頭和水的程式，走不走得到不用自己處理。
 
 **讓遊戲順的幾個原則**（不然會看起來像幀數很低）：
 
@@ -303,7 +349,7 @@ waveManager.OnWaveStarted += (wave, total) => { /* 更新文字 */ };
 |---|---|
 | 播音效 | `Sfx.Play("hit");`（檔案在 `Assets/Resources/Audio`，想換音效就用一樣的檔名蓋掉） |
 | 震動鏡頭 | `GameFeel.Shake(強度, 秒數);` |
-| 打中停頓一下 | `GameFeel.HitStop(0.05f);` |
+| 打中停頓一下 | `GameFeel.HitStop(0.05f);`（大招不要用，會一頓一頓的） |
 | 在某個位置跳一行字 | `FloatingText.Spawn(位置, "text", 顏色);`（只能用英文，目前的字型沒有中文） |
 | 看幀數 | 遊戲中按 **F3** |
 
@@ -325,6 +371,15 @@ waveManager.OnWaveStarted += (wave, total) => { /* 更新文字 */ };
 
 想看全部接好的樣子：打開 `Assets/Scenes/E_ShopTest.unity` 按 Play。
 需要重建這個場景：上方選單 **Tools → 組員E → 建立商店測試場景**。
+
+## 商店價格
+
+- 每間貴 25%（GameManager 的 Price Increase Per Room），**刷新的錢也會跟著變貴**。
+- 同一個被動買越多次越貴：身上每有一個，下一個再貴 15%（ShopManager 的 **Repeat Price Increase**，設 0 就關掉）。補血藥這種消耗品不會。
+  因為敵人掉的金幣變多了，沒有這條的話，把同一個攻擊力被動一直疊上去，第 10 間的攻擊力可以到 30 倍以上。
+- 程式要拿價格用 `ShopManager.Instance.PriceOf(item)`，不要自己用 `item.price` 算。
+
+測試時按 **G** 一次加 **1000 G**（`CurrencyTester`，不受掠奪加成影響）。正式版要把這個物件關掉。
 
 ## 新增被動能力
 

@@ -52,7 +52,10 @@ public class ShopManager : MonoBehaviour
     [Tooltip("價格倍率，可以隨樓層調高（例如第 3 層設 1.5）")]
     [Min(0f)] [SerializeField] private float priceMultiplier = 1f;
 
-    [Header("重新整理（Reroll）")]
+    [Tooltip("同一個被動能力，身上每有 1 個，下一個貴多少（0.15 = 貴 15%，會累乘）。消耗品不會變貴")]
+    [Min(0f)] [SerializeField] private float repeatPriceIncrease = 0.15f;
+
+    [Header("重新整理（Reroll，也會跟著價格倍率變貴）")]
     [SerializeField] private int rerollBaseCost = 10;
     [Tooltip("每 reroll 一次，下一次多貴多少")]
     [SerializeField] private int rerollCostIncrease = 5;
@@ -69,7 +72,7 @@ public class ShopManager : MonoBehaviour
 
     public IReadOnlyList<Offer> Offers => offers;
     public bool IsOpen { get; private set; }
-    public int RerollCost => rerollBaseCost + rerollCount * rerollCostIncrease;
+    public int RerollCost => Mathf.RoundToInt((rerollBaseCost + rerollCount * rerollCostIncrease) * priceMultiplier);
 
     public float PriceMultiplier
     {
@@ -198,10 +201,17 @@ public class ShopManager : MonoBehaviour
             offers.Add(new Offer
             {
                 item = picked,
-                price = Mathf.Max(0, Mathf.RoundToInt(picked.price * priceMultiplier)),
+                price = PriceOf(picked),
                 sold = false,
             });
         }
+    }
+
+    /// <summary>現在買這個要多少錢：原價 x 房間倍率 x 已經有幾個</summary>
+    public int PriceOf(PassiveData item)
+    {
+        int owned = item.consumable || PassiveManager.Instance == null ? 0 : PassiveManager.Instance.GetStacks(item);
+        return Mathf.Max(0, Mathf.RoundToInt(item.price * priceMultiplier * Mathf.Pow(1f + repeatPriceIncrease, owned)));
     }
 
     private PassiveData PickWeighted(List<PassiveData> candidates)

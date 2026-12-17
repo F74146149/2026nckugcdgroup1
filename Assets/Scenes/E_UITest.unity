@@ -574,7 +574,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b7f6573d61698474cb7a0577ed962c1f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CurrencyTester
-  gainAmount: 10
+  gainAmount: 1000
   itemPrice: 25
 --- !u!114 &1957783462
 MonoBehaviour:

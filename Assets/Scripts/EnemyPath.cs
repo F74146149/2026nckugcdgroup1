@@ -73,11 +73,7 @@ public static class EnemyPath
     {
         if (blocked == null) return target;
 
-        // 兩個人碰到就算走到了，所以最後那一段不用檢查（玩家比較小，可以貼在石頭旁邊）
-        Vector2 to = target - from;
-        float distance = to.magnitude;
-        float touch = halfSize + 0.3f;
-        if (distance <= touch || IsClear(from, target - to * (touch / distance), halfSize)) return target;
+        if (CanTouch(from, target, halfSize)) return target;
 
         int cell = CellAt(from), goal = CellAt(target);
         if (cell < 0 || goal < 0 || cell == goal) return target;
@@ -97,6 +93,31 @@ public static class EnemyPath
             if (IsClear(from, point, halfSize)) best = point;
         }
         return best;
+    }
+
+    /// <summary>
+    /// 從 from 直直走過去碰得到玩家嗎。兩個人碰到就算走到了，
+    /// 所以最後那一小段不用檢查（玩家比較小，可以貼在石頭旁邊）
+    /// </summary>
+    public static bool CanTouch(Vector2 from, Vector2 target, float halfSize)
+    {
+        Vector2 to = target - from;
+        float distance = to.magnitude, touch = halfSize + 0.3f;
+        return distance <= touch || IsClear(from, target - to * (touch / distance), halfSize);
+    }
+
+    /// <summary>這個位置放得下嗎（在地圖裡面，而且沒有碰到牆壁、石頭）</summary>
+    public static bool IsFree(Vector2 position, float halfSize)
+    {
+        if (blocked == null) return true;
+        if (CellAt(position) < 0) return false;
+        float reach = 0.5f + halfSize;
+        int x0 = Mathf.CeilToInt(position.x - origin.x - reach), x1 = Mathf.FloorToInt(position.x - origin.x + reach);
+        int y0 = Mathf.CeilToInt(position.y - origin.y - reach), y1 = Mathf.FloorToInt(position.y - origin.y + reach);
+        for (int y = y0; y <= y1; y++)
+            for (int x = x0; x <= x1; x++)
+                if (x < 0 || y < 0 || x >= width || y >= height || blocked[y * width + x]) return false;
+        return true;
     }
 
     /// <summary>從 from 直直走到 to，身體（或子彈）會不會撞到牆壁、石頭</summary>

@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 1925974204611705933}
   - component: {fileID: 1685901356130929369}
   - component: {fileID: 2243310912490225117}
+  - component: {fileID: 3371634197196754721}
   m_Layer: 7
   m_Name: Enemy(Melee)
   m_TagString: Untagged
@@ -109,27 +110,29 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyController
   player: {fileID: 0}
-  EnemySpeed: 2
-  detectionRange: 10
+  EnemySpeed: 3.5
+  detectionRange: 14
   wanderRadius: 2
   wanderSpeed: 1
   waitTime: 2
-  goldDrop: 5
+  goldDrop: 12
   contactDamage: 1
   attackRange: 1
-  windupTime: 0.4
-  attackCooldown: 0.6
+  windupTime: 0.38
+  attackCooldown: 1.1
   wallLayers:
     serializedVersion: 2
     m_Bits: 0
   alert: {fileID: 2928276035109791478}
   alertDuration: 0.5
-  currentHealth: 100
+  currentHealth: 130
   knockback: 5
   knockbackDuration: 0.5
   projectilePrefab: {fileID: 0}
   projectileSpeed: 7
   useContactAttack: 0
+  maxStagger: 0.75
+  staggerImmunity: 1.1
 --- !u!61 &1925974204611705933
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -223,6 +226,23 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 6b0ed987a12543a8844bc9522cb1df4d, type: 3}
   framesPerSecond: 8
   faceAim: 0
+--- !u!114 &3371634197196754721
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 945129303655287373}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9dcba550a2f64067a8c334a5435d882f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyLunger
+  lungeRange: 4.2
+  lungeDistance: 4.8
+  lungeTime: 0.28
+  slashRadius: 1.7
+  slashColor: {r: 1, g: 0.78, b: 0.4, a: 1}
 --- !u!1 &2928276035109791478
 GameObject:
   m_ObjectHideFlags: 0

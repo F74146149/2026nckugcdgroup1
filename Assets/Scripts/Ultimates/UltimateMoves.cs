@@ -21,7 +21,7 @@ public partial class UltimateController
     // 目標上方的天空，但不要高到畫面外面
     private Vector2 InSky(Vector2 target, float height)
     {
-        return target + Vector2.up * Mathf.Clamp(Center.y + 7f - target.y, 3f, height);
+        return target + Vector2.up * Mathf.Clamp(Center.y + 5.2f - target.y, 2.5f, height);
     }
 
     private float Aim => sword != null ? sword.angle : 0f;
@@ -96,7 +96,6 @@ public partial class UltimateController
         yield return Pause(0.24f);
 
         // 劍雨
-        GameFeel.SlowMotion(0.35f, 1.5f);
         const int rain = 18;
         for (int i = 0; i < rain; i++)
         {
@@ -110,14 +109,12 @@ public partial class UltimateController
         yield return Pause(0.25f);
 
         // 最後一把巨劍
-        UltScreen.Dark(0.86f, 0.15f);
-        UltScreen.Zoom(0.95f, 8f);
+        UltScreen.Dark(0.62f, 0.15f);
         Vector2 ground = Center + Vector2.down * 0.3f;
-        UltFx.Glow("sigil_outer", ground, 17f, color, 1.5f).Size(5f, 18f).Turn(0f, 60f).Fade(0.1f, 0.6f).Order(48);
+        UltFx.Glow("sigil_outer", ground, 17f, color, 1.5f).Size(5f, 14f).Turn(0f, 60f).Fade(0.1f, 0.6f).Order(48);
         UltFx.Gather(ground + Vector2.up * 5f, 6f, color, 50, 0.3f);
         yield return Pause(0.32f);
-        const float size = 11.5f;
-        UltScreen.Zoom(1.42f, 12f);
+        const float size = 8f;
         UltFx.Glow("blade", ground + Vector2.up * 22f, size, color, 0.15f).Turn(-90f).MoveTo(ground + Vector2.up * size * 0.44f).Accelerate().Fade(0f, 0.01f).Order(112);
         UltFx.Glow("streak", ground + Vector2.up * 11f, 1f, color, 0.4f).Stretch(new Vector2(22f, 5f), new Vector2(24f, 1.5f)).Turn(90f).Fade(0.1f, 0.25f).Order(105);
         yield return Pause(0.15f);
@@ -154,21 +151,19 @@ public partial class UltimateController
     private IEnumerator TombBreaker(float damage, Color color)
     {
         Vector2 ground = Center;
-        Vector2 sky = ground + Vector2.up * 5.5f;
+        Vector2 sky = ground + Vector2.up * 4.2f;
         ShowPlayer(false);
         Sfx.Play("dash");
         UltFx.Solid("puff", ground, 4f, Dust, 0.6f).Size(1.5f, 5f).Fade(0f, 0.5f).Order(47);
         UltFx.Ghost(body, ground, Color.white, 0.5f).MoveTo(sky).Fade(0f, 0f).Order(110);
         WeaponImage(ground + Vector2.up * 0.8f, 4f, 0.5f, false, Color.white).MoveTo(sky + Vector2.up * 1.1f).Turn(90f, 720f).Fade(0f, 0f).Order(111);
         UltFx.Glow("streak", (ground + sky) * 0.5f, 1f, color, 0.4f).Stretch(new Vector2(2f, 5f), new Vector2(9f, 2f)).Turn(90f).Fade(0f, 0.3f).Order(105);
-        UltScreen.Zoom(1.05f, 8f);
         yield return Pause(0.34f);
         // 停在最高點，斧頭發光
         UltFx.Gather(sky + Vector2.up, 4f, color, 40, 0.22f);
         UltFx.Glow("rays", sky + Vector2.up, 7f, color, 0.3f).Size(2f, 8f).Fade(0.1f, 0.1f).Order(109);
         UltFx.Glow("sigil_outer", ground, 15f, color, 1.1f).Size(18f, 14f).Turn(0f, -90f).Fade(0.1f, 0.5f).Order(48);
         yield return Pause(0.16f);
-        GameFeel.SlowMotion(0.05f, 0.5f);
         UltFx.Ghost(body, sky, Color.white, 0.13f).MoveTo(ground).Accelerate().Fade(0f, 0f).Order(110);
         WeaponImage(sky + Vector2.up, 7f, 0.13f, false, Color.white).Turn(60f, -1150f).MoveTo(ground + Vector2.up * 2.5f).Accelerate().Fade(0f, 0f).Order(112);
         UltFx.Glow("streak", (ground + sky) * 0.5f, 1f, color, 0.35f).Stretch(new Vector2(4f, 9f), new Vector2(14f, 4f)).Turn(90f).Fade(0.08f, 0.2f).Order(109);
@@ -178,7 +173,6 @@ public partial class UltimateController
         WeaponImage(ground + Vector2.up * 3f, 7f, 0.75f, false, Color.white).Turn(-90f).Fade(0f, 0.3f).Order(112);
         UltFx.Glow("glow", ground + Vector2.up * 1.5f, 6f, color, 0.75f).Size(9f, 6f).Fade(0f, 0.5f).Order(109);
         Sfx.Play("ult_boom", 1f, 0f);
-        UltScreen.Zoom(1.38f, 12f);
         BigImpact(ground, 7.5f, color);
         UltFx.Glow("cracks", ground, 18f, color, 1.9f).Size(7f, 19f).Grow(0.5f).Turn(Random.Range(0f, 360f)).Fade(0f, 1.5f).Order(47);
         Pillar(ground, 5f, 13f, color, 0.8f);
@@ -233,9 +227,7 @@ public partial class UltimateController
     {
         EnemyController prey = FindPrey();
         Vector2 at = prey != null ? (Vector2)prey.transform.position : AimPoint;
-        GameFeel.SlowMotion(0.04f, 2.2f);
-        UltScreen.Dark(0.82f, 0.12f);
-        UltScreen.Zoom(0.9f, 8f);
+        UltScreen.Dark(0.6f, 0.12f);
 
         // 玩家化成一陣煙消失
         UltFx.Solid("puff", Center, 3f, Smoke, 0.5f).Size(1f, 4f).Fade(0f, 0.4f).Order(60);
@@ -243,7 +235,9 @@ public partial class UltimateController
         ShowPlayer(false);
         Sfx.Play("blink");
         FxSprite jackal = UltFx.Glow("jackal", at + Vector2.up * 1.6f, 8f, color, 4f).Size(5f, 9f).Fade(0.3f, 0.1f).Flicker(0.25f).Order(49);
+        if (prey != null) jackal.Follow(prey.transform);
         FxSprite seal = UltFx.Glow("sigil_outer", at, 7f, color, 4f).Size(3f, 7.5f).Turn(0f, 120f).Fade(0.2f, 0.2f).Order(48);
+        if (prey != null) seal.Follow(prey.transform);
         yield return Pause(0.32f);
 
         const int cuts = 16;
@@ -272,8 +266,7 @@ public partial class UltimateController
         }
 
         // 安靜一下
-        UltScreen.Dark(0.94f, 0.08f);
-        UltScreen.Zoom(0.78f, 12f);
+        UltScreen.Dark(0.72f, 0.08f);
         if (prey != null) at = prey.transform.position;
         UltFx.Gather(at, 5f, color, 40, 0.3f);
         yield return Pause(0.34f);
@@ -294,7 +287,6 @@ public partial class UltimateController
         }
         Sfx.Play("ult_boom", 1f, 0f);
         UltScreen.Flash(Color.white, 1f, 0.35f);
-        UltScreen.Zoom(1.2f, 14f);
         GameFeel.Shake(0.6f, 0.55f);
         UltFx.Ring(at, 5f, color, 0.5f);
         UltFx.Ring(at, 9f, color, 0.65f, 0.06f);
@@ -318,14 +310,13 @@ public partial class UltimateController
         UltFx.Glow("wings", Center + Vector2.up * 1.1f, 1f, color, 2.1f).Stretch(new Vector2(1.5f, 7f), new Vector2(12f, 11f)).Grow(0.45f).Fade(0.12f, 0.6f).Order(49);
         Color back = feather;
         back.a = 0.5f;
-        UltFx.Glow("wings", Center + Vector2.up * 1.3f, 1f, back, 2.1f).Stretch(new Vector2(1f, 8f), new Vector2(17f, 14.5f)).Grow(0.7f).Fade(0.25f, 0.8f).Order(48).Flicker(0.4f);
+        UltFx.Glow("wings", Center + Vector2.up * 1.3f, 1f, back, 2.1f).Stretch(new Vector2(1f, 8f), new Vector2(15f, 12f)).Grow(0.7f).Fade(0.25f, 0.8f).Order(48).Flicker(0.4f);
         Sfx.Play("ult_wings");
         GameFeel.Shake(0.15f, 0.3f);
-        UltScreen.Zoom(1.15f, 5f);
         UltFx.Sparks(Center, feather, 40, 7f, 0.6f, 1.2f);
 
         // 光劍往後舉高，越來越大
-        const float length = 15f;
+        const float length = 12f;
         const float raise = 0.62f;
         float aim = Aim;
         float side = Mathf.Cos(aim * Mathf.Deg2Rad) >= 0f ? 1f : -1f;   // 永遠從上面劈下來
@@ -371,7 +362,6 @@ public partial class UltimateController
         Vector2 end = Center + d * 16f;
         Sfx.Play("ult_boom", 1f, 0f);
         UltScreen.Flash(Color.Lerp(color, Color.white, 0.5f), 1f, 0.34f);
-        UltScreen.Zoom(1.3f, 14f);
         GameFeel.Shake(0.7f, 0.6f);
         UltFx.Glow("blade", Center + d * length * 0.47f, length, color, 0.7f).Turn(aim).Fade(0f, 0.55f).Order(112);
         UltFx.Glow("streak", Center + d * 9f, 1f, color, 0.8f).Stretch(new Vector2(20f, 46f), new Vector2(44f, 8f)).Turn(aim).Fade(0f, 0.65f).Order(111);
@@ -406,10 +396,7 @@ public partial class UltimateController
         GameFeel.Shake(0.25f, 0.2f);
         yield return Pause(0.22f);
 
-        // 從這裡開始可以走路
-        LockPlayer(false);
-        UltScreen.Dark(0.58f, 0.3f);
-        UltScreen.Zoom(1.4f, 5f);
+        UltScreen.Dark(0.45f, 0.3f);
         const float seconds = 2.1f;
         Vector2 sky = InSky(target, 6.6f);
         // 地上的法陣、天上的法陣（壓扁，看起來像在頭頂上）
@@ -441,7 +428,7 @@ public partial class UltimateController
         }
 
         // 最後一支巨箭
-        const float size = 10f;
+        const float size = 8f;
         UltFx.Gather(sky, 5f, color, 30, 0.22f);
         yield return Pause(0.22f);
         UltFx.Glow("arrow", target + Vector2.up * 22f, size, color, 0.14f).Turn(-90f).MoveTo(target + Vector2.up * size * 0.45f).Accelerate().Fade(0f, 0.01f).Order(114);
@@ -486,10 +473,9 @@ public partial class UltimateController
             gates[i] = UltFx.Glow("sigil_outer", Center, 1f, color, charge + fire + 0.5f)
                 .Stretch(new Vector2(0.2f, GateSize[i] * 0.3f), new Vector2(GateSize[i] * 0.34f, GateSize[i])).Fade(0.15f, 0.4f).Wait(i * 0.1f).Order(i == 0 ? 104 : 121);
         }
-        UltFx.Glow("cobra", Center + Vector2.up * 0.9f, 8f, color, charge + fire + 0.5f).Size(7f, 14f).Grow(0.5f).Fade(0.25f, 0.4f).Flicker(0.3f).Order(49).Follow(transform);
+        UltFx.Glow("cobra", Center + Vector2.up * 0.6f, 8f, color, charge + fire + 0.5f).Size(6f, 11.5f).Grow(0.5f).Fade(0.25f, 0.4f).Flicker(0.3f).Order(49).Follow(transform);
         FxSprite ball = UltFx.Glow("glow", Center, 3f, color, charge + fire + 0.4f).Size(0.5f, 5.5f).Grow(charge).Fade(0.1f, 0.3f).Flicker(0.3f).Order(122);
         Sfx.Play("ult_charge");
-        UltScreen.Zoom(1.1f, 5f);
 
         for (float t = 0f; t < charge; t += UltFx.Delta)
         {
@@ -502,8 +488,6 @@ public partial class UltimateController
         // 發射
         Sfx.Play("ult_beam", 1f, 0f);
         UltScreen.Flash(color, 0.5f, 0.3f);
-        UltScreen.Zoom(1.3f, 10f);
-        GameFeel.SlowMotion(0.4f, fire);
         FxBeam beam = Temporary(FxBeam.Create(color, 116));
         FxBeam halo = Temporary(FxBeam.Create(Color.Lerp(color, new Color(0.1f, 0.6f, 0.2f), 0.5f), 114));
         const int tickCount = 14;
@@ -561,10 +545,9 @@ public partial class UltimateController
     {
         const float radius = 7f;
         Vector2 target = AimPoint;
-        Vector2 sky = InSky(target, 6.5f);
+        Vector2 sky = InSky(target, 5f);
         Color hot = Color.Lerp(color, new Color(1f, 0.85f, 0.4f), 0.5f);
-        UltScreen.Dark(0.8f, 0.2f, new Color(0.09f, 0.02f, 0f));
-        UltScreen.Zoom(1.42f, 4f);
+        UltScreen.Dark(0.6f, 0.2f, new Color(0.09f, 0.02f, 0f));
         Sfx.Play("ult_charge");
 
         const float grow = 0.95f;
@@ -572,7 +555,7 @@ public partial class UltimateController
         UltFx.Glow("sigil_inner", target, radius * 2f, color, grow + 0.8f).Size(radius * 2.6f, radius * 2f).Grow(0.6f).Turn(0f, -70f).Fade(0.3f, 0.4f).Order(48);
         UltFx.Glow("rays", sky, 12f, hot, grow + 0.1f).Size(2f, 17f).Turn(0f, 25f).Fade(0.3f, 0.1f).Order(108);
         UltFx.Glow("glow", sky, 10f, color, grow + 0.1f).Size(2f, 19f).Fade(0.2f, 0.1f).Order(107);
-        UltFx.Glow("sun", sky, 8f, hot, grow + 0.02f).Size(0.5f, 8f).Turn(0f, 45f).Fade(0.1f, 0f).Order(112);
+        UltFx.Glow("sun", sky, 8f, hot, grow + 0.02f).Size(0.5f, 6.5f).Turn(0f, 45f).Fade(0.1f, 0f).Order(112);
         for (float t = 0f; t < grow; t += UltFx.Delta)
         {
             if (Random.value < 0.8f) UltFx.Gather(sky, 9f, hot, 4, 0.45f);
@@ -581,16 +564,14 @@ public partial class UltimateController
         }
 
         // 墜落
-        GameFeel.SlowMotion(0.05f, 0.5f);
         const float fall = 0.24f;
         Sfx.Play("wave");
-        UltFx.Glow("sun", sky, 8f, hot, fall).Size(8f, 9.5f).Turn(45f, 200f).MoveTo(target + Vector2.up * 0.5f).Accelerate().Fade(0f, 0f).Order(112);
+        UltFx.Glow("sun", sky, 8f, hot, fall).Size(6.5f, 9f).Turn(45f, 200f).MoveTo(target + Vector2.up * 0.5f).Accelerate().Fade(0f, 0f).Order(112);
         UltFx.Glow("streak", (sky + target) * 0.5f, 1f, color, fall + 0.2f).Stretch(new Vector2(6f, 30f), new Vector2(17f, 34f)).Turn(90f).Fade(0.15f, 0.2f).Order(106);
         yield return Pause(fall);
 
         Sfx.Play("ult_boom", 1f, 0f);
         Sfx.Play("explode");
-        UltScreen.Zoom(1.45f, 14f);
         BigImpact(target, radius, color);
         UltScreen.Flash(new Color(1f, 0.8f, 0.5f), 1f, 0.45f);
         UltFx.Glow("sun", target, 10f, hot, 0.5f).Size(9f, 21f).Turn(0f, 90f).Fade(0f, 0.42f).Order(111);
@@ -600,7 +581,7 @@ public partial class UltimateController
         yield return Pause(0.6f);
     }
 
-    // 地面繼續燒一下子（這時候玩家已經可以動了）
+    // 地面繼續燒一下子（大招已經放完，可以正常攻擊了）
     private IEnumerator BurnGround(Vector2 target, float radius, float damage, Color color)
     {
         const int ticks = 5;

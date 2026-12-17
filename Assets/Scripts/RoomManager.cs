@@ -3,8 +3,6 @@ using UnityEngine;
 
 public class RoomManager : MonoBehaviour
 {
-    private const float RockFreeRadius = 1f;
-
     [SerializeField] GameObject floor;
     [SerializeField] GameObject wall;
 
@@ -15,14 +13,31 @@ public class RoomManager : MonoBehaviour
     [Tooltip("地板合併成一大塊：少生成約 2000 個物件，換房間比較不會卡。\n地板圖會自動重複鋪滿（圖的 Mesh Type 要設成 Full Rect）")]
     [SerializeField] private bool mergeFloor = true;
 
+    [Header("外觀")]
+    [Tooltip("每間房間隨機挑一個顏色染在地板、牆壁、石頭上")]
+    [SerializeField] private Color[] themes =
+    {
+        Color.white,                            // 沙漠
+        new Color(0.78f, 0.86f, 1f),            // 月光
+        new Color(1f, 0.82f, 0.7f),             // 夕陽
+        new Color(0.8f, 0.95f, 0.8f),           // 長滿青苔的神殿
+        new Color(0.86f, 0.76f, 0.94f),         // 法老的墓室
+    };
+    private Color theme = Color.white;
+
+    /// <summary>這間房間的格局</summary>
+    public RoomLayout.Kind? Layout { get; private set; }
+
     public int map_height;
     public int map_width;
     private readonly List<Vector3> enemySpawnPoints = new List<Vector3>();
 
-    public void GenerateMap()
+    /// <summary>做一張新地圖。bossRoom = Boss 房間（空曠的競技場），forceLayout = 指定格局（測試用）</summary>
+    public void GenerateMap(bool bossRoom = false, RoomLayout.Kind? forceLayout = null)
     {
-        map_width = Random.Range(16, 64);
-        map_height = Random.Range(10, 40);
+        // Boss 房間不要太小（躲不掉），也不要太大（找不到 Boss）
+        map_width = bossRoom ? Random.Range(30, 47) : Random.Range(16, 64);
+        map_height = bossRoom ? Random.Range(22, 33) : Random.Range(10, 40);
         if (floor == null || wall == null || rock == null || water == null)
         {
             Debug.LogError("Assign floor, wall, rock, and water prefabs in the Inspector.", this);
@@ -34,11 +49,13 @@ public class RoomManager : MonoBehaviour
 
         float startX = -(map_width - 1) / 2f;
         float startY = -(map_height - 1) / 2f;
-        GameObject[,] terrain = new GameObject[map_width, map_height];
         enemySpawnPoints.Clear();
-        PlaceClusters(terrain, rock, Random.Range(2, 4), true);
-        // 水也避開正中間，不然玩家一出生可能卡在水裡
-        PlaceClusters(terrain, water, Random.Range(2, 4), true);
+
+        // 石頭和水放哪裡：隨機挑一種格局（組員 E 的 RoomLayout）
+        Layout = forceLayout ?? RoomLayout.Pick(map_width, map_height, bossRoom, Layout);
+        RoomLayout.Cell[,] cells = RoomLayout.Build(map_width, map_height, Layout.Value);
+        // 每間房間的顏色也換一下
+        theme = themes != null && themes.Length > 0 ? themes[Random.Range(0, themes.Length)] : Color.white;
 
         if (mergeFloor) PlaceMergedFloor();
 
@@ -50,7 +67,7 @@ public class RoomManager : MonoBehaviour
             {
                 bool isBorder = x == 0 || x == map_width - 1 || y == 0 || y == map_height - 1;
                 GameObject prefab;
-                blocked[x, y] = isBorder || terrain[x, y] == rock;
+                blocked[x, y] = isBorder || cells[x, y] == RoomLayout.Cell.Rock;
 
                 if (isBorder)
                 {
@@ -58,17 +75,18 @@ public class RoomManager : MonoBehaviour
                 }
                 else
                 {
-                    prefab = terrain[x, y] ?? floor;
+                    prefab = cells[x, y] == RoomLayout.Cell.Rock ? rock : cells[x, y] == RoomLayout.Cell.Water ? water : floor;
                 }
 
                 Vector3 position = new Vector3(startX + x, startY + y, 10f);
-                if (!isBorder && terrain[x, y] == null)
+                if (!isBorder && cells[x, y] == RoomLayout.Cell.Floor)
                 {
                     enemySpawnPoints.Add(new Vector3(position.x,position.y,0f));
                     if (mergeFloor) continue;   // 地板已經用一大塊鋪好了
                 }
 
-                Instantiate(prefab, position, Quaternion.identity, transform);
+                GameObject tile = Instantiate(prefab, position, Quaternion.identity, transform);
+                if (prefab != water && tile.TryGetComponent(out SpriteRenderer tileImage)) tileImage.color *= theme;
             }
         }
         EnemyPath.SetMap(blocked, new Vector2(startX, startY));
@@ -82,6 +100,7 @@ public class RoomManager : MonoBehaviour
         SpriteRenderer sr = big.GetComponent<SpriteRenderer>();
         if (sr != null)
         {
+            sr.color *= theme;
             // 圖片重複鋪滿整個房間（不是把一張圖拉大）
             sr.drawMode = SpriteDrawMode.Tiled;
             sr.tileMode = SpriteTileMode.Continuous;
@@ -111,77 +130,5 @@ public class RoomManager : MonoBehaviour
         {
             Destroy(child.gameObject);
         }
-    }
-
-    void PlaceClusters(GameObject[,] terrain, GameObject prefab, int clusterCount, bool avoidOrigin = false)
-    {
-        Vector2Int[] directions =
-        {
-            Vector2Int.up,
-            Vector2Int.down,
-            Vector2Int.left,
-            Vector2Int.right
-        };
-
-        for (int clusterIndex = 0; clusterIndex < clusterCount; clusterIndex++)
-        {
-            List<Vector2Int> availableCells = new List<Vector2Int>();
-            for (int x = 1; x < map_width - 1; x++)
-            {
-                for (int y = 1; y < map_height - 1; y++)
-                {
-                    if (terrain[x, y] == null && (!avoidOrigin || !IsInRockFreeArea(x, y)))
-                    {
-                        availableCells.Add(new Vector2Int(x, y));
-                    }
-                }
-            }
-
-            if (availableCells.Count == 0)
-            {
-                break;
-            }
-
-            Vector2Int seed = availableCells[Random.Range(0, availableCells.Count)];
-            terrain[seed.x, seed.y] = prefab;
-            List<Vector2Int> cluster = new List<Vector2Int> { seed };
-            int clusterSize = Random.Range(6, 15);
-
-            while (cluster.Count < clusterSize)
-            {
-                List<Vector2Int> frontier = new List<Vector2Int>();
-                foreach (Vector2Int cell in cluster)
-                {
-                    foreach (Vector2Int direction in directions)
-                    {
-                        Vector2Int neighbor = cell + direction;
-                        if (neighbor.x > 0 && neighbor.x < map_width - 1
-                            && neighbor.y > 0 && neighbor.y < map_height - 1
-                            && terrain[neighbor.x, neighbor.y] == null
-                            && (!avoidOrigin || !IsInRockFreeArea(neighbor.x, neighbor.y)))
-                        {
-                            frontier.Add(neighbor);
-                        }
-                    }
-
-                }
-
-                if (frontier.Count == 0)
-                {
-                    break;
-                }
-
-                Vector2Int next = frontier[Random.Range(0, frontier.Count)];
-                terrain[next.x, next.y] = prefab;
-                cluster.Add(next);
-            }
-        }
-    }
-
-    bool IsInRockFreeArea(int x, int y)
-    {
-        float worldX = x - (map_width - 1) / 2f;
-        float worldY = y - (map_height - 1) / 2f;
-        return Mathf.Abs(worldX) <= RockFreeRadius && Mathf.Abs(worldY) <= RockFreeRadius;
     }
 }

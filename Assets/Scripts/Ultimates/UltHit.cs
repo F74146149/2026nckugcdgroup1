@@ -54,7 +54,8 @@ public static class UltHit
         TotalDamage += dealt;
         TotalHits++;
         if (knockback) enemy.Knockback();
-        enemy.TakeDamage_E(dealt);
+        else enemy.Hold(0.25f);   // 被大招打中會頓住一下，不會走出範圍
+        enemy.TakeDamage_E(dealt, true);
         HitEffects.EnemyHit(enemy.gameObject, dealt, isCrit, 0.9f);
     }
 

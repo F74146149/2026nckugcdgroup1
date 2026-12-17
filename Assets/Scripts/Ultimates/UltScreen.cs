@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// 大招時的整個畫面效果（組員 E）：變暗、閃光、鏡頭拉近拉遠。用完會自己恢復。
+/// 大招時的整個畫面效果（組員 E）：變暗、閃光。用完會自己恢復。
 /// </summary>
 public class UltScreen : MonoBehaviour
 {
@@ -11,7 +11,6 @@ public class UltScreen : MonoBehaviour
     private static UltScreen instance;
 
     private Camera cam;
-    private float baseSize;
     private SpriteRenderer dark;
     private SpriteRenderer flash;
     private float darkNow;
@@ -22,9 +21,6 @@ public class UltScreen : MonoBehaviour
     private float flashTime = 1f;
     private float flashAlpha;
     private Color flashColor;
-    private float zoomTarget = 1f;
-    private float zoomNow = 1f;
-    private float zoomSpeed = 6f;
 
     private static UltScreen Get()
     {
@@ -34,7 +30,6 @@ public class UltScreen : MonoBehaviour
         GameObject go = new GameObject("UltScreen (auto)");
         instance = go.AddComponent<UltScreen>();
         instance.cam = main;
-        instance.baseSize = main.orthographicSize;
         Sprite square = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4f);
         instance.dark = instance.Cover("Dark", square, DarkOrder);
         instance.flash = instance.Cover("Flash", square, FlashOrder);
@@ -75,21 +70,11 @@ public class UltScreen : MonoBehaviour
         s.flashTime = s.flashLeft = Mathf.Max(0.02f, seconds);
     }
 
-    /// <summary>鏡頭拉近（小於 1）或拉遠（大於 1），speed 越大變越快</summary>
-    public static void Zoom(float scale, float speed)
-    {
-        UltScreen s = Get();
-        if (s == null) return;
-        s.zoomTarget = scale;
-        s.zoomSpeed = speed;
-    }
-
     /// <summary>全部恢復正常</summary>
     public static void Restore(float seconds)
     {
         if (instance == null) return;
         Dark(0f, seconds);
-        Zoom(1f, 4f);
     }
 
     /// <summary>現在畫面多暗（測試用）</summary>
@@ -118,15 +103,10 @@ public class UltScreen : MonoBehaviour
         float left01 = Mathf.Clamp01(flashLeft / flashTime);
         f.a = flashAlpha * left01 * left01;   // 一下子很亮，馬上退掉
         flash.color = f;
-
-        zoomNow = Mathf.Lerp(zoomNow, zoomTarget, 1f - Mathf.Exp(-zoomSpeed * dt));
-        if (Mathf.Abs(zoomNow - zoomTarget) < 0.002f) zoomNow = zoomTarget;
-        cam.orthographicSize = baseSize * zoomNow;
     }
 
     private void OnDestroy()
     {
-        if (cam != null) cam.orthographicSize = baseSize;
         if (instance == this) instance = null;
     }
 }

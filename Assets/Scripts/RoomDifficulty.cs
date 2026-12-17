@@ -49,6 +49,9 @@ public struct RoomDifficulty
 
         EnemyContactDamage contact = enemy.GetComponentInChildren<EnemyContactDamage>(true);
         if (contact != null) contact.AddDamage(extraDamage);   // 衝撞敵人
+
+        EnemyBehaviour behaviour = enemy.GetComponent<EnemyBehaviour>();
+        if (behaviour != null) behaviour.Room = Mathf.Max(1, room);   // 越後面招式越難（例如一次射更多發）
     }
 
     public override string ToString()

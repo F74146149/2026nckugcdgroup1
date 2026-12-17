@@ -5,14 +5,14 @@ using UnityEngine.InputSystem;
 /// 測試金幣用，正式遊戲不要放進場景。
 ///
 /// 按鍵（按 Play 之後）：
-///   G = 獲得 10 金幣（會套用掠奪加成）
+///   G = 獲得 1000 金幣（剛好 1000，不套用掠奪加成）
 ///   B = 花 25 金幣（模擬在商店買東西）
 ///   L = 掠奪加成 +0.5（模擬買到掠奪被動）
 ///   X = 金幣歸零（模擬新的輪迴）
 /// </summary>
 public class CurrencyTester : MonoBehaviour
 {
-    [SerializeField] private int gainAmount = 10;
+    [SerializeField] private int gainAmount = 1000;
     [SerializeField] private int itemPrice = 25;
 
     private void Update()
@@ -23,7 +23,7 @@ public class CurrencyTester : MonoBehaviour
 
         if (keyboard.gKey.wasPressedThisFrame)
         {
-            int gained = currency.AddGold(gainAmount);
+            int gained = currency.AddGold(gainAmount, false);
             Debug.Log("獲得 " + gained + " 金幣，目前：" + currency.Gold);
         }
 

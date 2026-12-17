@@ -15,11 +15,24 @@ public static class HitEffects
 {
     public static float EnemyWhiteTime = 0.08f;
     public static Color PlayerFlashColor = new Color(1f, 0.25f, 0.25f);
+    private static float nextBlockText;
 
     /// <param name="scatter">數字散開多遠（大招連續打很多下時才不會全部疊在一起）</param>
     public static void EnemyHit(GameObject enemy, float damage, bool isCrit, float scatter = 0f)
     {
         if (enemy == null) return;
+
+        // 被盾牌擋住：不閃白、不跳傷害數字
+        if (enemy.TryGetComponent(out EnemyController controller) && controller.LastHitBlocked)
+        {
+            if (Time.time >= nextBlockText || Time.time < nextBlockText - 1f)
+            {
+                nextBlockText = Time.time + 0.25f;
+                FloatingText.Spawn(enemy.transform.position + Vector3.up * 0.8f, "Blocked", new Color(0.75f, 0.85f, 1f));
+            }
+            Sfx.Play("empty", 0.7f);
+            return;
+        }
 
         HitFlash.FlashWhite(enemy, EnemyWhiteTime);
         DamagePopup.Spawn(enemy.transform.position + Vector3.up * 0.6f + (Vector3)(Random.insideUnitCircle * scatter), damage, isCrit);
@@ -27,8 +40,8 @@ public static class HitEffects
         Sfx.Play(isCrit ? "crit" : "hit", 0.8f);
         if (isCrit)
         {
-            // 爆擊：停頓一瞬間、鏡頭震一下
-            GameFeel.HitStop(0.05f);
+            // 爆擊：停頓一瞬間、鏡頭震一下（大招不停頓，動畫才會順）
+            if (scatter <= 0f && !UltimateController.IsBusy) GameFeel.HitStop(0.05f);
             GameFeel.Shake(0.1f, 0.15f);
         }
     }

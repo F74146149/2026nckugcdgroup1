@@ -1000,7 +1000,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 600365848970909418, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
       propertyPath: goldDrop
-      value: 150
+      value: 400
       objectReference: {fileID: 0}
     - target: {fileID: 600365848970909418, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
       propertyPath: attackRange
@@ -1190,7 +1190,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '[G] +10 Gold    [O] Open Shop    [J] Take Damage    [H] Heal    [K] Game
+  m_text: '[G] +1000 Gold    [O] Open Shop    [J] Take Damage    [H] Heal    [K] Game
     Over    [V] Victory'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -2687,7 +2687,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b7f6573d61698474cb7a0577ed962c1f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CurrencyTester
-  gainAmount: 10
+  gainAmount: 1000
   itemPrice: 25
 --- !u!4 &801255869
 Transform:

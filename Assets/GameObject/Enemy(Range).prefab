@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 1925974204611705933}
   - component: {fileID: 1685901356130929369}
   - component: {fileID: 7761711348808986403}
+  - component: {fileID: 3149787689819363016}
   m_Layer: 7
   m_Name: Enemy(Range)
   m_TagString: Untagged
@@ -109,27 +110,29 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemycontroller
   player: {fileID: 0}
-  EnemySpeed: 2
-  detectionRange: 12
+  EnemySpeed: 3
+  detectionRange: 16
   wanderRadius: 2
   wanderSpeed: 1
   waitTime: 2
-  goldDrop: 5
+  goldDrop: 14
   contactDamage: 1
-  attackRange: 4
-  windupTime: 0.4
-  attackCooldown: 0.9
+  attackRange: 11.5
+  windupTime: 0.3
+  attackCooldown: 1.4
   wallLayers:
     serializedVersion: 2
     m_Bits: 0
   alert: {fileID: 2928276035109791478}
   alertDuration: 0.5
-  currentHealth: 100
+  currentHealth: 85
   knockback: 5
   knockbackDuration: 0.5
   projectilePrefab: {fileID: 7644258946195927342, guid: c4321121ae11cb4429f7959453031cd2, type: 3}
-  projectileSpeed: 7
+  projectileSpeed: 8.5
   useContactAttack: 0
+  maxStagger: 0.75
+  staggerImmunity: 1.1
 --- !u!61 &1925974204611705933
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -223,6 +226,21 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 94e32d9fab654726a4bacd8dcd4a6450, type: 3}
   framesPerSecond: 8
   faceAim: 0
+--- !u!114 &3149787689819363016
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 945129303655287373}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 01477df6922b47d69d7ab8ce6c0f7453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyGunner
+  keepDistance: 7.5
+  burstGap: 0.16
+  aimMoveSpeed: 0.6
 --- !u!1 &2928276035109791478
 GameObject:
   m_ObjectHideFlags: 0

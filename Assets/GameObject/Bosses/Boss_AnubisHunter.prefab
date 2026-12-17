@@ -318,7 +318,7 @@ MonoBehaviour:
   wanderRadius: 2
   wanderSpeed: 1
   waitTime: 2
-  goldDrop: 150
+  goldDrop: 400
   contactDamage: 1
   attackRange: 1.5
   windupTime: 0.4

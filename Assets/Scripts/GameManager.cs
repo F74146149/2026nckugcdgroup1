@@ -42,14 +42,14 @@ public class GameManager : MonoBehaviour
     [Min(1)] [SerializeField] private int bossEveryRooms = 5;
 
     [Header("難度曲線（每多一間房間）")]
-    [Tooltip("敵人血量每間 +多少（0.15 = 每間 +15%，第 11 間是 2.5 倍）")]
-    [Min(0f)] [SerializeField] private float healthPerRoom = 0.15f;
-    [Tooltip("血量每間再乘多少（0.09 = 再 x1.09）。會越滾越大，才追得上玩家後期買的一堆能力。\n例：第 5 間約 2.3 倍、第 10 間約 5 倍、第 15 間約 10 倍")]
-    [Min(0f)] [SerializeField] private float healthGrowth = 0.09f;
+    [Tooltip("敵人血量每間 +多少（0.2 = 每間 +20%）")]
+    [Min(0f)] [SerializeField] private float healthPerRoom = 0.2f;
+    [Tooltip("血量每間再乘多少（0.12 = 再 x1.12）。會越滾越大，才追得上玩家後期買的一堆能力。\n例：第 5 間約 2.8 倍、第 10 間約 8 倍、第 15 間約 19 倍")]
+    [Min(0f)] [SerializeField] private float healthGrowth = 0.12f;
     [Tooltip("敵人移動速度每間 +多少（0.03 = +3%）")]
     [Min(0f)] [SerializeField] private float speedPerRoom = 0.03f;
     [Tooltip("移動速度最多幾倍（太快會躲不掉）")]
-    [Min(1f)] [SerializeField] private float maxSpeedMultiplier = 1.6f;
+    [Min(1f)] [SerializeField] private float maxSpeedMultiplier = 1.5f;
     [Tooltip("敵人攻擊頻率每間 +多少（0.03 = +3%）")]
     [Min(0f)] [SerializeField] private float attackRatePerRoom = 0.03f;
     [Tooltip("攻擊頻率最多幾倍")]
@@ -180,7 +180,7 @@ public class GameManager : MonoBehaviour
         }
 
         Difficulty = DifficultyFor(CurrentRoom);
-        roomManager.GenerateMap();
+        roomManager.GenerateMap(IsBossRoom(CurrentRoom));
         MovePlayerToStart();
         waveManager.StartWaves(Difficulty);
 
@@ -267,7 +267,7 @@ public class GameManager : MonoBehaviour
         foreach (Vector3 p in floor)
         {
             float d = Vector2.Distance(p, playerPos);
-            if (d >= bossSpawnDistance) far.Add(p);
+            if (d >= bossSpawnDistance && EnemyPath.IsFree(p, 0.8f)) far.Add(p);   // Boss 比較大，旁邊要夠空
             if (d > farthestDistance) { farthestDistance = d; farthest = p; }
         }
         Vector3 spawn = far.Count > 0 ? far[UnityEngine.Random.Range(0, far.Count)] : farthest;

@@ -46,11 +46,32 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WaveManager
   enemyPrefabs:
   - {fileID: 945129303655287373, guid: 8529820fbd0b11749aab5304cb8487f7, type: 3}
+  unlocks:
+  - prefab: {fileID: 7101216107040864326, guid: 326a4b00f75f3cc449c1bb87666c9550, type: 3}
+    fromRoom: 2
+    weight: 0.6
+    maxPerWave: 4
+  - prefab: {fileID: 5710391762449382628, guid: fb2723a2b8043fb43aca6b0f9ceeeca4, type: 3}
+    fromRoom: 3
+    weight: 0.6
+    maxPerWave: 3
+  - prefab: {fileID: 7091724144205028690, guid: c347c18647d8ef846a367947ac0fd956, type: 3}
+    fromRoom: 4
+    weight: 0.3
+    maxPerWave: 1
+  - prefab: {fileID: 3948088773979272295, guid: c609cb91e064473418cc32193d391e48, type: 3}
+    fromRoom: 6
+    weight: 0.45
+    maxPerWave: 2
+  - prefab: {fileID: 5347881182848582749, guid: dc9c83d5dba7e994a837086014637831, type: 3}
+    fromRoom: 7
+    weight: 0.3
+    maxPerWave: 1
   roomManager: {fileID: 0}
   waves: 2
   timeBetweenWaves: 1.5
   tilesPerEnemy: 100
-  minEnemiesPerWave: 4
+  minEnemiesPerWave: 5
   maxEnemiesPerWave: 40
-  safeRadius: 3
+  safeRadius: 5
   spawnPerFrame: 3

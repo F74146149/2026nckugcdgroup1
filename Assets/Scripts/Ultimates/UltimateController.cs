@@ -6,8 +6,9 @@ using UnityEngine;
 /// <summary>
 /// 大招（組員 E）：拿著進化過的武器按 R。
 ///
-/// 流程：畫面變暗、時間變慢、出現招式名稱（大約 0.8 秒）→ 放招 → 恢復，開始冷卻。
-/// 放招期間玩家無敵、不能普通攻擊。每把武器的招式寫在 UltimateMoves.cs。
+/// 流程：畫面稍微變暗、出現招式名稱（大約 0.4 秒）→ 放招 → 恢復，開始冷卻。
+/// 遊戲不會變慢、鏡頭也不會縮放，動畫直接播。
+/// 放招期間玩家無敵、不能普通攻擊，但可以走路（斧頭、匕首、蓄力刀除外）。每把武器的招式寫在 UltimateMoves.cs。
 ///
 /// 冷卻幾秒、傷害多少 → Assets/Data 裡每把武器的 Ultimate 欄位。
 /// SwordController 會自動加到玩家身上，不用自己掛。
@@ -22,7 +23,7 @@ public partial class UltimateController : MonoBehaviour
     /// <summary>開始放大招時觸發（UI 顯示招式名稱用）</summary>
     public event Action<WeaponData> OnCast;
 
-    private const float IntroTime = 0.8f;
+    private const float IntroTime = 0.42f;
 
     private WeaponManager weapons;
     private SwordController sword;
@@ -137,8 +138,9 @@ public partial class UltimateController : MonoBehaviour
         cooldownTotal = Mathf.Max(1f, weapon.UltimateCooldown);
         cooldownLeft = cooldownTotal;
         if (sword != null) sword.CancelAttack();
-        LockPlayer(true);
-        HitFlash.Stop(gameObject);   // 剛好在閃紅光的話先停掉，不然慢動作時會一直紅紅的
+        // 這幾招的動作要站在原地，其他的可以邊走邊放
+        LockPlayer(weapon.Ultimate == WeaponUltimate.TombBreaker || weapon.Ultimate == WeaponUltimate.AnubisExecution || weapon.Ultimate == WeaponUltimate.WingsOfHorus);
+        HitFlash.Stop(gameObject);   // 剛好在閃紅光的話先停掉
         Highlight();
         OnCast?.Invoke(weapon);
 
@@ -159,12 +161,10 @@ public partial class UltimateController : MonoBehaviour
         Finish(0.45f);
     }
 
-    // 開場：變暗、慢動作、腳下出現法陣、光點聚集
+    // 開場：變暗、腳下出現法陣、光點聚集
     private IEnumerator Intro(Color color)
     {
-        GameFeel.SlowMotion(0.06f, IntroTime);
-        UltScreen.Dark(0.72f, 0.16f, Color.Lerp(Color.black, color, 0.07f));
-        UltScreen.Zoom(0.74f, 7f);
+        UltScreen.Dark(0.5f, 0.16f, Color.Lerp(Color.black, color, 0.07f));
         UltScreen.Flash(color, 0.35f, 0.25f);
         Sfx.Play("ult_start", 1f, 0f);
 
@@ -180,11 +180,10 @@ public partial class UltimateController : MonoBehaviour
         UltFx.Ring(Center, 7f, color, 0.45f);
         UltFx.Glow("glow", Center, 6f, color, 0.35f).Size(2f, 9f).Fade(0f, 0.3f);
         UltScreen.Flash(Color.Lerp(color, Color.white, 0.3f), 0.55f, 0.22f);
-        UltScreen.Zoom(1.12f, 9f);
         GameFeel.Shake(0.25f, 0.25f);
     }
 
-    /// <summary>等幾秒：不受慢動作影響，遊戲暫停時會停住</summary>
+    /// <summary>等幾秒：不受打擊停頓影響，遊戲暫停時會停住</summary>
     private static IEnumerator Pause(float seconds)
     {
         for (float t = 0f; t < seconds; t += UltFx.Delta) yield return null;

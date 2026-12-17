@@ -47,3 +47,22 @@ MonoBehaviour:
   roomManager: {fileID: 0}
   waveManager: {fileID: 0}
   player: {fileID: 0}
+  startOnPlay: 1
+  endless: 1
+  roomsToWin: 3
+  priceIncreasePerRoom: 0.25
+  boss: {fileID: 0}
+  extraBosses: []
+  bossSpawnDistance: 5
+  bossEveryRooms: 5
+  healthPerRoom: 0.2
+  healthGrowth: 0.12
+  speedPerRoom: 0.03
+  maxSpeedMultiplier: 1.5
+  attackRatePerRoom: 0.03
+  maxAttackRate: 1.6
+  enemyCountPerRoom: 0.13
+  extraWaveEveryRooms: 5
+  maxWaves: 4
+  extraDamageEveryRooms: 6
+  goldPerRoom: 0.1

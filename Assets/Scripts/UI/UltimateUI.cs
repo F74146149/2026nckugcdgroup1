@@ -9,7 +9,7 @@ using UnityEngine.UI;
 /// </summary>
 public class UltimateUI : MonoBehaviour
 {
-    private const float CutInTime = 1.15f;
+    private const float CutInTime = 0.95f;
 
     private Image sigil;
     private Image glow;

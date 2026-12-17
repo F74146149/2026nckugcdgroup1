@@ -13,8 +13,23 @@ using UnityEngine;
 /// </summary>
 public class WaveManager : MonoBehaviour
 {
-    [Tooltip("會隨機從這些敵人裡挑")]
+    /// <summary>到第幾間房間才會開始出現的敵人（組員 E）</summary>
+    [Serializable]
+    public class EnemyUnlock
+    {
+        public GameObject prefab;
+        [Tooltip("第幾間房間開始出現（那一間的第 1 波一定會有一隻）")]
+        [Min(1)] public int fromRoom = 2;
+        [Tooltip("多常出現（基本的敵人每種都是 1）")]
+        [Min(0f)] public float weight = 0.5f;
+        [Tooltip("一波最多幾隻（之後每 4 間房間多 1 隻）")]
+        [Min(1)] public int maxPerWave = 3;
+    }
+
+    [Tooltip("會隨機從這些敵人裡挑（第 1 間就會出現）")]
     [SerializeField] private GameObject[] enemyPrefabs;
+    [Tooltip("後面的房間才會出現的敵人")]
+    [SerializeField] private EnemyUnlock[] unlocks = new EnemyUnlock[0];
     [Tooltip("留空會自動找場景裡的 RoomManager")]
     [SerializeField] private RoomManager roomManager;
 
@@ -27,11 +42,11 @@ public class WaveManager : MonoBehaviour
     [Tooltip("地圖上每幾格地板生 1 隻敵人（數字越小敵人越多）。\n最小的地圖約 70 格地板、最大的約 2200 格")]
     [Min(1)] [SerializeField] private int tilesPerEnemy = 100;
     [Tooltip("一波最少幾隻（很小的地圖也至少有這麼多）")]
-    [Min(1)] [SerializeField] private int minEnemiesPerWave = 4;
+    [Min(1)] [SerializeField] private int minEnemiesPerWave = 5;
     [Tooltip("一波最多幾隻（很大的地圖也不會超過這個數字）")]
     [Min(1)] [SerializeField] private int maxEnemiesPerWave = 40;
     [Tooltip("離玩家至少幾格才會生敵人，避免一出生就撞到玩家")]
-    [Min(0f)] [SerializeField] private float safeRadius = 3f;
+    [Min(0f)] [SerializeField] private float safeRadius = 5f;
     [Tooltip("每一幀最多生幾隻（一大波分成好幾幀生，遊戲才不會卡一下）")]
     [Min(1)] [SerializeField] private int spawnPerFrame = 3;
 
@@ -54,6 +69,8 @@ public class WaveManager : MonoBehaviour
 
     /// <summary>小怪的 Prefab（召喚型 Boss 用）</summary>
     public GameObject[] EnemyPrefabs => enemyPrefabs;
+    /// <summary>後面才會出現的敵人</summary>
+    public EnemyUnlock[] Unlocks => unlocks;
 
     private RoomDifficulty difficulty = RoomDifficulty.Normal;
 
@@ -193,11 +210,17 @@ public class WaveManager : MonoBehaviour
 
         // 只用離玩家夠遠的地板
         Vector3 playerPos = GetPlayerPosition();
+        Vector3[] allSpawnPoints = roomManager.GetEnemySpawnPoints();
         List<Vector3> availableSpawnPoints = new List<Vector3>();
-        foreach (Vector3 point in roomManager.GetEnemySpawnPoints())
+        // 地圖太小、離玩家夠遠的地板不夠多：距離放寬一點再找
+        for (float radius = safeRadius; availableSpawnPoints.Count < minEnemiesPerWave && radius >= 0f; radius -= 1f)
         {
-            Vector2 offset = point - playerPos;
-            if (offset.magnitude >= safeRadius) availableSpawnPoints.Add(point);
+            availableSpawnPoints.Clear();
+            foreach (Vector3 point in allSpawnPoints)
+            {
+                Vector2 offset = point - playerPos;
+                if (offset.magnitude >= radius) availableSpawnPoints.Add(point);
+            }
         }
 
         if (availableSpawnPoints.Count == 0)
@@ -208,22 +231,56 @@ public class WaveManager : MonoBehaviour
 
         // 地圖越大（地板越多）敵人越多
         // 難度越高每波越多（一樣不超過 Max Enemies Per Wave）
-        int enemyCount = EnemiesForFloorTiles(roomManager.GetEnemySpawnPoints().Length);
+        int enemyCount = EnemiesForFloorTiles(allSpawnPoints.Length);
         enemyCount = Mathf.Clamp(Mathf.RoundToInt(enemyCount * difficulty.countMultiplier), minEnemiesPerWave, Mathf.Max(minEnemiesPerWave, maxEnemiesPerWave));
         enemyCount = Mathf.Min(enemyCount, availableSpawnPoints.Count);
 
+        var used = new int[unlocks.Length];   // 這一波每種「後面才出現的敵人」已經有幾隻
         for (int i = 0; i < enemyCount; i++)
         {
             int spawnPointIndex = UnityEngine.Random.Range(0, availableSpawnPoints.Count);
             Vector3 position = availableSpawnPoints[spawnPointIndex];
             availableSpawnPoints.RemoveAt(spawnPointIndex);
-            // 從清單裡所有敵人隨機挑（近戰、衝撞、遠程都會出現）
-            GameObject enemyPrefab = validEnemyPrefabs[UnityEngine.Random.Range(0, validEnemyPrefabs.Count)];
+            GameObject enemyPrefab = PickEnemy(validEnemyPrefabs, used, i == 0 && CurrentWave == 1);
             pendingSpawns.Enqueue(new KeyValuePair<GameObject, Vector3>(enemyPrefab, position));
         }
 
         SpawnPending();   // 第一批馬上出現，剩下的接下來幾幀生
         return enemyCount;
+    }
+
+    // 隨機挑一種敵人：基本的每種機率一樣，後面才出現的依照 weight。
+    // introduce = 這間房間剛開放的新敵人一定要出現（讓玩家認識牠）
+    private GameObject PickEnemy(List<GameObject> basic, int[] used, bool introduce)
+    {
+        float total = basic.Count;
+        for (int i = 0; i < unlocks.Length; i++)
+        {
+            if (!CanSpawn(unlocks[i], used[i])) continue;
+            if (introduce && unlocks[i].fromRoom == difficulty.room)
+            {
+                used[i]++;
+                return unlocks[i].prefab;
+            }
+            total += unlocks[i].weight;
+        }
+
+        float roll = UnityEngine.Random.value * total;
+        for (int i = 0; i < unlocks.Length; i++)
+        {
+            if (!CanSpawn(unlocks[i], used[i])) continue;
+            roll -= unlocks[i].weight;
+            if (roll > 0f) continue;
+            used[i]++;
+            return unlocks[i].prefab;
+        }
+        return basic[UnityEngine.Random.Range(0, basic.Count)];
+    }
+
+    private bool CanSpawn(EnemyUnlock unlock, int already)
+    {
+        if (unlock == null || unlock.prefab == null || difficulty.room < unlock.fromRoom) return false;
+        return already < unlock.maxPerWave + (difficulty.room - unlock.fromRoom) / 4;
     }
 
     // 生出排隊中的敵人，每一幀最多 spawnPerFrame 隻

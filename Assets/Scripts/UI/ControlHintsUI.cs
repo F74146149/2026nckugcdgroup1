@@ -71,7 +71,7 @@ public class ControlHintsUI : MonoBehaviour
         Add("F", "Pick up a weapon", () => pickedUp);
         Add("R", "Ultimate (evolve in the shop)", () => UltimateController.IsBusy);
         Add("E", "Magic gun (one shot)", () => skill != null && skill.IsGunMode);
-        Add("Left Click", "Attack", () => Input.GetMouseButtonUp(0) && Time.timeScale > 0f);
+        Add("Left Click", "Attack (hold to repeat)", () => Input.GetMouseButtonUp(0) && Time.timeScale > 0f);
         Add("W A S D", "Move", () => Input.GetAxisRaw("Horizontal") != 0f || Input.GetAxisRaw("Vertical") != 0f);
     }
 
@@ -134,11 +134,11 @@ public class ControlHintsUI : MonoBehaviour
         string how;
         switch (weapon.AttackType)
         {
-            case WeaponAttackType.ChargeSwing: how = "Hold to charge, release to slash"; break;
-            case WeaponAttackType.ChargeShot: how = "Hold to draw, release to shoot"; break;
-            case WeaponAttackType.Shot: how = "Click to shoot"; break;
-            case WeaponAttackType.Cast: how = "Click to cast at the cursor"; break;
-            default: how = "Click to slash"; break;
+            case WeaponAttackType.ChargeSwing: how = "Hold to charge, release early or keep holding"; break;
+            case WeaponAttackType.ChargeShot: how = "Hold to draw, release early or keep holding"; break;
+            case WeaponAttackType.Shot: how = "Click or hold to shoot"; break;
+            case WeaponAttackType.Cast: how = "Click or hold to cast at the cursor"; break;
+            default: how = "Click or hold to slash"; break;
         }
         string cost = weapon.ManaCost > 0f ? weapon.ManaCost.ToString("0") + " mana" : weapon.StaminaCost.ToString("0") + " stamina";
         string finisher = FinisherName(weapon.Finisher);

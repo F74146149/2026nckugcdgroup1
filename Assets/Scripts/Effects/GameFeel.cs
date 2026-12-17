@@ -5,7 +5,6 @@ using UnityEngine;
 ///
 ///   GameFeel.Shake(0.15f, 0.2f);   // 震多大（格）、多久（秒）
 ///   GameFeel.HitStop(0.05f);       // 停頓幾秒（很短，不會感覺卡）
-///   GameFeel.SlowMotion(0.1f, 0.7f); // 慢動作：變成幾倍速、幾秒（大招用）
 ///
 /// 玩家可以在暫停選單關掉（Screen Shake）。
 /// </summary>
@@ -25,7 +24,6 @@ public class GameFeel : MonoBehaviour
     private float shakeLeft;
     private float stopUntil;
     private bool stopping;
-    private float stopScale = StopScale;   // 現在是把時間變成幾倍（停頓、慢動作）
 
     /// <summary>玩家有沒有開震動和停頓</summary>
     public static bool Enabled
@@ -77,20 +75,8 @@ public class GameFeel : MonoBehaviour
         if (now < instance.stopUntil + StopGap) return;
         instance.stopping = true;
         instance.stopUntil = now + seconds;
-        instance.stopScale = StopScale;
         Time.timeScale = StopScale;
         StopCount++;
-    }
-
-    /// <summary>慢動作 seconds 秒（真實時間）。正在停頓的話會直接換成慢動作</summary>
-    public static void SlowMotion(float scale, float seconds)
-    {
-        if (instance == null || !Enabled || Time.timeScale <= 0f) return;
-        if (!instance.stopping && Time.timeScale != 1f) return;   // 時間被別人改過，不要動
-        instance.stopping = true;
-        instance.stopUntil = Time.realtimeSinceStartup + seconds;
-        instance.stopScale = Mathf.Clamp(scale, 0.02f, 1f);
-        Time.timeScale = instance.stopScale;
     }
 
     private void Update()
@@ -98,7 +84,7 @@ public class GameFeel : MonoBehaviour
         if (!stopping || Time.realtimeSinceStartup < stopUntil) return;
         stopping = false;
         // 停頓的時候剛好打開商店、死掉（時間變成 0），就不要把時間改回來
-        if (Mathf.Approximately(Time.timeScale, stopScale)) Time.timeScale = 1f;
+        if (Mathf.Approximately(Time.timeScale, StopScale)) Time.timeScale = 1f;
     }
 
     private void LateUpdate()

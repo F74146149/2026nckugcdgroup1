@@ -8,6 +8,8 @@ using UnityEngine;
 ///   Shot         直接射擊（弩）：點一下就射
 ///   Cast         指定施放（法器）：在滑鼠的位置放法陣，一下子後爆炸
 ///
+/// 按住滑鼠左鍵會自動一直攻擊（HoldAttack）：揮砍一直連擊、弩和法器一直射、蓄力武器蓄滿自動放開再重新蓄力。
+///
 /// Combo（WeaponData 的 Finisher）：連續攻擊 Finisher After 下之後，下一次攻擊變成特殊攻擊，
 /// 例如劍的劍氣、弓的貫穿強化箭。集滿時玩家頭上的小方塊和武器會發金光。
 ///
@@ -136,6 +138,8 @@ public class SwordController : MonoBehaviour
     private HitFlash playerFlash;
     private PlayerResources resources;   // 魔力、體力
     private bool chargeFromMouse;        // 這次蓄力是按滑鼠開始的
+    private bool autoResting;            // 自動攻擊：體力用完，先喘口氣
+    private const float AutoReleaseAfter = 0.06f;   // 自動攻擊：蓄滿後多久自動放開
     private bool wasReady;
 
     private bool charging;
@@ -236,8 +240,14 @@ public class SwordController : MonoBehaviour
 
         if (Input.GetMouseButtonDown(0))
         {
+            autoResting = false;
             PressAttack();
             chargeFromMouse = charging;
+        }
+        else if (Input.GetMouseButton(0))
+        {
+            HoldAttack();
+            if (charging) chargeFromMouse = true;
         }
         // 蓄力到一半按了暫停、在暫停中放開滑鼠，回來時也要算放開
         if (Input.GetMouseButtonUp(0) || (charging && chargeFromMouse && !Input.GetMouseButton(0))) ReleaseAttack();
@@ -331,6 +341,41 @@ public class SwordController : MonoBehaviour
                 }
                 break;
         }
+    }
+
+    /// <summary>
+    /// 按住攻擊鍵時每一幀呼叫：自動一直攻擊。
+    /// 體力用完時會先休息到夠揮 3 下（或 30%）才繼續，不然會變成每次回一點點就揮一下，很慢。
+    /// </summary>
+    public void HoldAttack()
+    {
+        if (weaponData == null || UltimateController.IsBusy) return;
+        if (skillController != null && skillController.IsGunMode) return;
+
+        if (charging)
+        {
+            if (chargeTimer >= weaponData.ChargeTime + AutoReleaseAfter) ReleaseAttack();
+            return;
+        }
+        if (isAttacking)
+        {
+            // 連擊：時間到了就先排好下一刀
+            if (weaponData.AttackType == WeaponAttackType.Swing && !comboQueued) TryAttack();
+            return;
+        }
+        if (Time.time < nextFireTime) return;
+
+        if (autoResting)
+        {
+            if (resources.Stamina < Mathf.Min(resources.MaxStamina, Mathf.Max(weaponData.StaminaCost * 3f, resources.MaxStamina * 0.3f))) return;
+            autoResting = false;
+        }
+        if (resources != null && !resources.CanUse(weaponData))
+        {
+            autoResting = weaponData.StaminaCost > 0f;
+            return;
+        }
+        PressAttack();
     }
 
     /// <summary>放開攻擊鍵：蓄力武器在這時候出手</summary>

@@ -220,7 +220,7 @@ public class SummonerBoss : BossBase
         foreach (Vector3 p in floor)
         {
             float d = Vector2.Distance(p, playerPos);
-            if (d >= 6f && d <= 12f) choices.Add(p);
+            if (d >= 6f && d <= 12f && EnemyPath.IsFree(p, 0.8f)) choices.Add(p);   // 旁邊要夠空才站得下
         }
         if (choices.Count > 0)
         {
