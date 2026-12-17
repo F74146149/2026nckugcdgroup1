@@ -468,7 +468,7 @@ public class SwordController : MonoBehaviour
 
         Vector2 dir = Quaternion.Euler(0f, 0f, angle + angleOffset) * Vector2.right;
         float tip = weaponHitBox != null ? weaponHitBox.TipDistance : 1f;
-        Vector3 spawn = transform.position + (Vector3)(dir * tip);
+        Vector3 spawn = transform.position + (Vector3)(dir * ClearDistance(dir, tip));
 
         GameObject shot = Instantiate(projectilePrefab, spawn, Quaternion.identity);
         ProjectileController pc = shot.GetComponent<ProjectileController>();
@@ -476,6 +476,20 @@ public class SwordController : MonoBehaviour
 
         LastProjectile = pc;
         ShotsFired++;
+    }
+
+    // 箭平常從武器尖端射出。如果敵人貼在身上、或貼著牆，尖端會在它們的「後面」，
+    // 箭就會打不到敵人、或穿牆，所以改從碰到的地方射出。
+    private float ClearDistance(Vector2 dir, float tip)
+    {
+        float distance = tip;
+        foreach (RaycastHit2D hit in Physics2D.CircleCastAll(transform.position, 0.1f, dir, tip))
+        {
+            if (hit.collider.isTrigger || hit.distance >= distance) continue;
+            if (hit.collider.CompareTag("Wall") || hit.collider.GetComponentInParent<EnemyController>() != null)
+                distance = hit.distance;
+        }
+        return distance;
     }
 
     /// <summary>法陣會放在哪：滑鼠的位置，太遠的話放在最遠距離</summary>
