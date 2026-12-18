@@ -367,7 +367,7 @@ public class SwordController : MonoBehaviour
 
         if (autoResting)
         {
-            if (resources.Stamina < Mathf.Min(resources.MaxStamina, Mathf.Max(weaponData.StaminaCost * 3f, resources.MaxStamina * 0.3f))) return;
+            if (resources.Stamina < Mathf.Min(resources.MaxStamina, Mathf.Max(resources.StaminaCostOf(weaponData) * 3f, resources.MaxStamina * 0.3f))) return;
             autoResting = false;
         }
         if (resources != null && !resources.CanUse(weaponData))

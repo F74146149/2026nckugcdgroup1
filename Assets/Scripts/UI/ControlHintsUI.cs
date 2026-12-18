@@ -140,7 +140,7 @@ public class ControlHintsUI : MonoBehaviour
             case WeaponAttackType.Cast: how = "Click or hold to cast at the cursor"; break;
             default: how = "Click or hold to slash"; break;
         }
-        string cost = weapon.ManaCost > 0f ? weapon.ManaCost.ToString("0") + " mana" : weapon.StaminaCost.ToString("0") + " stamina";
+        string cost = weapon.ManaCost > 0f ? weapon.ManaCost.ToString("0") + " mana" : weapon.StaminaCost.ToString("0.#") + " stamina";
         string finisher = FinisherName(weapon.Finisher);
         return "<color=#EDC259><b>" + weapon.WeaponName + "</b></color>   " + how + "   <color=#B8B0A0>(" + cost + ")</color>" +
                (finisher != "" ? "\n<size=24>After " + weapon.FinisherAfter + " attacks: " + finisher + "</size>" : "") +
