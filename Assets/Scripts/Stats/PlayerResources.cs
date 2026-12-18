@@ -90,11 +90,17 @@ public class PlayerResources : MonoBehaviour
         return weapon.StaminaCost / Mathf.Max(1f, Stat(StatType.AttackSpeed, 1f));
     }
 
+    /// <summary>用這把武器攻擊一次真正要扣多少魔力（攻擊速度的算法跟體力一樣）</summary>
+    public float ManaCostOf(WeaponData weapon)
+    {
+        return weapon.ManaCost / Mathf.Max(1f, Stat(StatType.AttackSpeed, 1f));
+    }
+
     /// <summary>夠不夠用這把武器攻擊一次。warn = 不夠時提醒玩家（音效、閃紅、文字）</summary>
     public bool CanUse(WeaponData weapon, bool warn = true)
     {
         if (weapon == null) return true;
-        bool manaOk = Mana >= weapon.ManaCost;
+        bool manaOk = Mana >= ManaCostOf(weapon);
         bool staminaOk = Stamina >= StaminaCostOf(weapon);
         if (manaOk && staminaOk) return true;
 
@@ -113,7 +119,7 @@ public class PlayerResources : MonoBehaviour
     public void Spend(WeaponData weapon)
     {
         if (weapon == null) return;
-        Mana = Mathf.Max(0f, Mana - weapon.ManaCost);
+        Mana = Mathf.Max(0f, Mana - ManaCostOf(weapon));
         if (weapon.StaminaCost > 0f)
         {
             Stamina = Mathf.Max(0f, Stamina - StaminaCostOf(weapon));

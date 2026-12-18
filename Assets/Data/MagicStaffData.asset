@@ -39,7 +39,7 @@ MonoBehaviour:
   finisherKeepTime: 4
   finisherDamageMultiplier: 1
   staminaCost: 0
-  manaCost: 25
+  manaCost: 18
   ultimate: 7
   ultimateDamage: 700
   ultimateCooldown: 34

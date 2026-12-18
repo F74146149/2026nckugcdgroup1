@@ -8,7 +8,7 @@ using UnityEngine;
 ///   Shot         直接射擊（弩）：點一下就射
 ///   Cast         指定施放（法器）：在滑鼠的位置放法陣，一下子後爆炸
 ///
-/// 按住滑鼠左鍵會自動一直攻擊（HoldAttack）：揮砍一直連擊、弩和法器一直射、蓄力武器蓄滿自動放開再重新蓄力。
+/// 點一下滑鼠左鍵攻擊一次；按住超過 Hold Delay 秒會自動一直攻擊（HoldAttack）：揮砍一直連擊、弩和法器一直射、蓄力武器蓄滿自動放開再重新蓄力。
 ///
 /// Combo（WeaponData 的 Finisher）：連續攻擊 Finisher After 下之後，下一次攻擊變成特殊攻擊，
 /// 例如劍的劍氣、弓的貫穿強化箭。集滿時玩家頭上的小方塊和武器會發金光。
@@ -46,6 +46,21 @@ public class SwordController : MonoBehaviour
     private int comboStep = 0;
     private float comboResetTimer = 0f;
     private bool comboQueued = false;
+
+    // ===== 滑鼠左鍵：點一下、按住（組員 E）=====
+    [Header("Click / hold")]
+    [Tooltip("按住超過幾秒才算「長按」、開始自動連續攻擊。比這個短就是點一下，只攻擊一次")]
+    [Min(0f)] [SerializeField] private float holdDelay = 0.25f;
+
+    // 長按時自動開始的蓄力，蓄不到這麼多就放開 = 玩家想停手，取消、不揮
+    private const float RepeatChargeMin = 0.4f;
+
+    private System.Func<bool> mouseDown = () => Input.GetMouseButtonDown(0);
+    private System.Func<bool> mouseHeld = () => Input.GetMouseButton(0);
+    private bool pressed;             // 這次按住是在遊戲中按下去的（不是在商店、暫停選單按按鈕）
+    private float pressedAt;
+    private bool autoReleased;        // 這次按住已經自動放出過一次蓄力攻擊
+    private bool queuedByHold;        // 排好的下一刀是長按排的（不是玩家多點一下）
 
     // ===== 揮劍動作（組員 E）=====
     // 平常劍放在瞄準方向的旁邊；攻擊分成三段：
@@ -220,7 +235,12 @@ public class SwordController : MonoBehaviour
 
     void Update()
     {
-        if (Time.timeScale <= 0f) return;   // 暫停、商店開著時不轉武器，點按鈕也不會變成攻擊
+        if (Time.timeScale <= 0f)
+        {
+            // 暫停、商店開著時不轉武器，點按鈕也不會變成攻擊
+            if (!mouseHeld()) pressed = false;
+            return;
+        }
 
         if (mainCamera != null)
         {
@@ -238,19 +258,7 @@ public class SwordController : MonoBehaviour
             }
         }
 
-        if (Input.GetMouseButtonDown(0))
-        {
-            autoResting = false;
-            PressAttack();
-            chargeFromMouse = charging;
-        }
-        else if (Input.GetMouseButton(0))
-        {
-            HoldAttack();
-            if (charging) chargeFromMouse = true;
-        }
-        // 蓄力到一半按了暫停、在暫停中放開滑鼠，回來時也要算放開
-        if (Input.GetMouseButtonUp(0) || (charging && chargeFromMouse && !Input.GetMouseButton(0))) ReleaseAttack();
+        ReadAttackButton();
         UpdateCombo();
 
         if (isAttacking)
@@ -282,6 +290,31 @@ public class SwordController : MonoBehaviour
     }
 
     // ===== 按下 / 放開攻擊鍵 =====
+
+    private void ReadAttackButton()
+    {
+        if (mouseDown())
+        {
+            pressed = true;
+            pressedAt = Time.time;
+            autoResting = autoReleased = queuedByHold = false;
+            PressAttack();
+            chargeFromMouse = charging;
+        }
+        else if (pressed && mouseHeld() && Time.time - pressedAt >= holdDelay)
+        {
+            HoldAttack();
+            if (charging) chargeFromMouse = true;
+        }
+        if (mouseHeld()) return;
+
+        // 放開了（在暫停中放開，回來時也算）：長按排好的下一刀取消，才不會放開之後又多揮一下
+        pressed = false;
+        if (queuedByHold) comboQueued = queuedByHold = false;
+        if (!charging || !chargeFromMouse) return;
+        if (autoReleased && Charge01 < RepeatChargeMin) EndCharge();
+        else ReleaseAttack();
+    }
 
     /// <summary>按下攻擊鍵（滑鼠左鍵）</summary>
     public void PressAttack()
@@ -354,13 +387,19 @@ public class SwordController : MonoBehaviour
 
         if (charging)
         {
-            if (chargeTimer >= weaponData.ChargeTime + AutoReleaseAfter) ReleaseAttack();
+            if (chargeTimer < weaponData.ChargeTime + AutoReleaseAfter) return;
+            autoReleased = true;
+            ReleaseAttack();
             return;
         }
         if (isAttacking)
         {
             // 連擊：時間到了就先排好下一刀
-            if (weaponData.AttackType == WeaponAttackType.Swing && !comboQueued) TryAttack();
+            if (weaponData.AttackType == WeaponAttackType.Swing && !comboQueued)
+            {
+                TryAttack();
+                queuedByHold = comboQueued;
+            }
             return;
         }
         if (Time.time < nextFireTime) return;
